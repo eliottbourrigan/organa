@@ -82,7 +82,6 @@ document.addEventListener("alpine:init", () => {
     busy: false,
     draft: "",
     messages: [], // format Chat Completions, renvoyé tel quel au serveur à chaque tour
-    pending: null, // écriture proposée par Leia, en attente de confirmation
     wrote: false,
 
     get visible() {
@@ -92,9 +91,6 @@ document.addEventListener("alpine:init", () => {
     },
     get empty() {
       return this.visible.length === 0;
-    },
-    get pendingText() {
-      return this.pending?.summary ?? "";
     },
     show() {
       this.open = true;
@@ -118,15 +114,8 @@ document.addEventListener("alpine:init", () => {
       this.messages.push({ role: "user", content: text });
       await this.call("/api/leia", { messages: this.messages });
     },
-    async confirm() {
-      await this.call("/api/leia/confirmer", { messages: this.messages, pending: this.pending });
-    },
-    async refuse() {
-      await this.call("/api/leia/refuser", { messages: this.messages, pending: this.pending });
-    },
     async call(url, body) {
       this.busy = true;
-      this.pending = null;
       try {
         const r = await fetch(url, {
           method: "POST",
@@ -136,7 +125,6 @@ document.addEventListener("alpine:init", () => {
         const data = await r.json();
         if (!r.ok) throw new Error(data.detail || "Leia ne répond pas.");
         this.messages = data.messages;
-        this.pending = data.pending;
         this.wrote = this.wrote || data.wrote;
       } catch (err) {
         this.messages.push({ role: "assistant", content: err.message || "Leia ne répond pas." });

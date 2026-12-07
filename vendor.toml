@@ -31,3 +31,18 @@ url = "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-5.3.0.tgz"
 sha256 = "d26710dd38e7217484a1d47ee76c024977ec550548876f26d06ed1844af09a14"
 extract = "package/LICENSE"
 to = "app/static/fonts/OFL.txt"
+
+[geist-mono]
+# Police à chasse fixe des trigrammes et des codes : plus fine que la monospace système (Consolas sous Windows).
+version = "5.3.1"
+url = "https://registry.npmjs.org/@fontsource-variable/geist-mono/-/geist-mono-5.3.1.tgz"
+sha256 = "1e533c1e1587962c49ddb0b7f7460d0369831fce79ce8758a6844609aaa860de"
+extract = "package/files/geist-mono-latin-wght-normal.woff2"
+to = "app/static/fonts/geist-mono.woff2"
+
+[geist-mono-licence]
+version = "5.3.1"
+url = "https://registry.npmjs.org/@fontsource-variable/geist-mono/-/geist-mono-5.3.1.tgz"
+sha256 = "1e533c1e1587962c49ddb0b7f7460d0369831fce79ce8758a6844609aaa860de"
+extract = "package/LICENSE"
+to = "app/static/fonts/OFL-geist-mono.txt"

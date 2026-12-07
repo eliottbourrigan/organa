@@ -22,6 +22,7 @@ Cocher quand c'est fait **et** en ligne. Dans chaque rubrique, du plus urgent au
 - [ ] [S] Format des factures avec les équipes ; coordonnées d'IODA (réglage `company_address`, SIRET) (raccourci)
 - [ ] [S] Modifier une mission (dates, budget, TJM, couleur) et supprimer une mission sans jours saisis
 - [ ] [S] Leia : piège du focus dans la barre latérale (accessibilité clavier) et réponses en flux (streaming)
+- [ ] [S] Calendrier maison pour les champs date (police d'Organa) — à décider (REVIEW 2026-12-07)
 - [ ] [XS] Erreurs de formulaire sous le champ plutôt qu'en toast (missions, factures)
 - [ ] [M] Planning sur mobile : un jour à la fois si 10 colonnes deviennent trop étroites
 - [ ] [XS] Menu du planning au-dessus de la sélection quand il y a la place (aujourd'hui souvent en dessous)

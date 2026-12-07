@@ -1,6 +1,6 @@
 """Outils de Leia : chaque outil appelle la même fonction métier que le clic, avec les mêmes droits.
 
-Lecture : exécutée tout de suite. Écriture (WRITES) : proposée à l'utilisateur, exécutée après sa confirmation.
+WRITES : les outils qui modifient des données (la page se recharge à la fermeture de Leia).
 """
 
 import json
@@ -207,12 +207,6 @@ def run(conn, user, name: str, a: dict):
             leaves.set_balances(conn, user, target["id"], {t: float(a.get(t, current[t])) for t in leaves.COUNTED})
             return {"ok": True}
     raise people.Forbidden(f"Outil inconnu : {name}.")
-
-
-def summary(name: str, args: dict) -> str:
-    """Phrase montrée avant confirmation d'une écriture."""
-    details = ", ".join(f"{k} : {v}" for k, v in args.items() if v not in (None, ""))
-    return f"{WRITES.get(name, name)} ({details})"
 
 
 def result_json(value) -> str:

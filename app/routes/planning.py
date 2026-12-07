@@ -10,48 +10,60 @@ from app.auth import require_user
 from app.web import render, screen
 
 router = APIRouter()
-ROWS = [("work", "Travail"), ("staffing", "Staffing"), ("presence", "Présence")]
+ROWS = [("work", "Réalisé"), ("staffing", "Staffé"), ("presence", "Présence")]
 PERIOD_LABELS = {"AM": "matin", "PM": "après-midi"}
+EMPTY = {"key": None, "text": "", "tone": None, "hatched": False, "title": ""}
 
 
-def _cell(row: str, c, missions: dict, day, holiday: bool) -> dict:
-    """Ce qu'affiche une case : texte court, teinte, hachures (non acquis), info-bulle."""
-    out = {"text": "", "tone": None, "hatched": False, "title": "", "icon": None}
+def _work(c, missions: dict, holiday: bool) -> dict:
+    """Ligne Réalisé : mission, congé (hachuré tant qu'il est demandé) ou férié."""
     if holiday:
-        return {**out, "hatched": True, "title": "Férié", "text": "Férié" if row == "work" else ""}
-    if c is None:
-        return out
-    work = missions.get(c["work_mission_id"])
-    if row == "work" and work:
-        return {
-            **out,
-            "text": work["client_trigram"],
-            "tone": work["tone"],
-            "title": f"{work['client_name']} — {work['name']}",
-        }
-    if row == "work" and c["leave_type"]:
-        label, code, _ = leaves.LEAVES[c["leave_type"]]
+        return {**EMPTY, "key": ("h",), "text": "Férié", "hatched": True, "title": "Férié"}
+    work = c and missions.get(c["work_mission_id"])
+    if work:
+        return {**EMPTY, "key": ("m", work["id"]), "text": work["name"], "tone": work["tone"],
+                "title": f"{work['client_name']} — {work['name']}"}  # fmt: skip
+    if c and c["leave_type"]:
+        label = leaves.LEAVES[c["leave_type"]][0]
         requested = c["leave_status"] == "requested"
-        return {
-            **out,
-            "text": code,
-            "tone": 0,
-            "hatched": requested,
-            "title": label + (" (demandé)" if requested else ""),
-        }
-    if row == "staffing":
-        staffed = missions.get(c["staffing_mission_id"])
-        if staffed:
-            return {
-                **out,
-                "text": staffed["client_trigram"],
-                "tone": staffed["tone"],
-                "title": f"Staffé : {staffed['name']}",
-            }
-        if work and planning.is_staffed(work):
-            return {**out, "tone": work["tone"], "hatched": True, "title": "Non staffé"}
-    if row == "presence" and c["presence"]:
-        return {**out, "icon": c["presence"], "title": planning.PRESENCES[c["presence"]]}
+        return {**EMPTY, "key": ("l", c["leave_type"], c["leave_status"]), "text": label, "tone": 0,
+                "hatched": requested, "title": label + (" (demandé)" if requested else "")}  # fmt: skip
+    return EMPTY
+
+
+def _staffing(c, missions: dict, holiday: bool) -> dict:
+    """Ligne Staffé : mission staffée, ou hachures quand le réalisé est staffable mais pas staffé."""
+    if holiday:
+        return {**EMPTY, "key": ("h",), "hatched": True, "title": "Férié"}
+    staffed = c and missions.get(c["staffing_mission_id"])
+    if staffed:
+        return {**EMPTY, "key": ("m", staffed["id"]), "text": staffed["name"], "tone": staffed["tone"],
+                "title": f"Staffé : {staffed['name']}"}  # fmt: skip
+    work = c and missions.get(c["work_mission_id"])
+    if work and planning.is_staffed(work):
+        return {**EMPTY, "key": ("u", work["id"]), "tone": work["tone"], "hatched": True, "title": "Non staffé"}
+    return EMPTY
+
+
+def _blocks(halfdays: list[tuple[dict, dict]]) -> list[dict]:
+    """Blocs affichés des lignes Réalisé et Staffé.
+
+    Des demi-journées successives au réalisé ET au staffé identiques forment un seul bloc ; quand réalisé et staffé
+    sont la même mission (ou un férié), le bloc couvre les deux lignes. Les cases vides ne se fusionnent pas.
+    """
+    out, i = [], 0
+    while i < len(halfdays):
+        work, staff = halfdays[i]
+        j = i + 1
+        if work["key"] or staff["key"]:
+            while j < len(halfdays) and (halfdays[j][0]["key"], halfdays[j][1]["key"]) == (work["key"], staff["key"]):
+                j += 1
+        place = {"col": i + 1, "span": j - i, "am_end": (j - 1) % 2 == 0, "last": j == len(halfdays)}
+        if work["key"] and work["key"] == staff["key"]:
+            out.append({**work, **place, "row": "both"})
+        else:
+            out += [{**work, **place, "row": "work"}, {**staff, **place, "row": "staffing"}]
+        i = j
     return out
 
 
@@ -69,24 +81,23 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None) -> dict
     for d in dates.week_days(start):
         holiday = not dates.is_workday(d)
         days.append({"date": d, "label": dates.JOURS_COURTS[d.weekday()], "today": d == today, "holiday": holiday})
-    grid = [
-        {
-            "key": key,
-            "label": label,
-            "cells": [
-                {
-                    "id": f"{d['date'].isoformat()}:{p}",
-                    "aria": f"{d['label']} {d['date'].day} {PERIOD_LABELS[p]}, {label}",
-                    "disabled": d["holiday"],
-                    "period": p,
-                    **_cell(key, cells.get((d["date"].isoformat(), p)), missions, d["date"], d["holiday"]),
-                }
-                for d in days
-                for p in dates.PERIODS
-            ],
-        }
-        for key, label in ROWS
-    ]
+    halfdays, buttons, presence = [], [], []
+    for d in days:
+        for p in dates.PERIODS:
+            c = cells.get((d["date"].isoformat(), p))
+            work, staff = _work(c, missions, d["holiday"]), _staffing(c, missions, d["holiday"])
+            halfdays.append((work, staff))
+            i = len(halfdays)
+            when = f"{d['label']} {d['date'].day} {PERIOD_LABELS[p]}"
+            pres = c["presence"] if c and not d["holiday"] else None
+            presence.append({"col": i, "icon": pres, "am_end": p == "AM", "last": i == 10, "off": d["holiday"]})
+            titles = (work["title"], staff["title"], planning.PRESENCES.get(pres, ""))
+            for (key, label), title in zip(ROWS, titles, strict=True):
+                aria = f"{when}, {label}" + (f" : {title}" if title else "")
+                cell_id = f"{d['date'].isoformat()}:{p}"
+                buttons.append(
+                    {"row": key, "col": i, "index": i - 1, "id": cell_id, "disabled": d["holiday"], "aria": aria}
+                )
     return {
         "target": target,
         "team": people.manageable(conn, user),
@@ -98,7 +109,10 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None) -> dict
         "is_current": start == dates.monday(today),
         "this_week": dates.monday(today),
         "days": days,
-        "grid": grid,
+        "rows": ROWS,
+        "blocks": _blocks(halfdays),
+        "presence": presence,
+        "buttons": buttons,
         "assigned": assigned,
         "staffed": [m for m in assigned if planning.is_staffed(m)],
         "leave_types": leaves.LEAVES,

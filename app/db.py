@@ -123,7 +123,9 @@ CREATE TABLE IF NOT EXISTS attempt (
 
 def connect() -> sqlite3.Connection:
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(config.DB_PATH, timeout=10, isolation_level=None)  # transactions explicites
+    # check_same_thread=False : FastAPI peut ouvrir la connexion (dépendance) et l'utiliser (route) dans deux
+    # threads différents ; une connexion ne sert qu'à une requête à la fois.
+    conn = sqlite3.connect(config.DB_PATH, timeout=10, isolation_level=None, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")

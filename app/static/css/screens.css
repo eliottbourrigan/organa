@@ -28,11 +28,14 @@
   .news-text { white-space: pre-line; max-width: 70ch; }
   .list > li { flex-wrap: wrap; }
   .quick a {
-    display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding-block: var(--space-3);
+    display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-block: var(--space-3);
     border-bottom: 1px solid var(--color-line); text-decoration: none;
   }
   .quick li:last-child a { border-bottom: 0; }
-  .quick a:hover span:first-child { text-decoration: underline; }
+  .quick-text { display: grid; }
+  .quick-label { font-size: var(--step-1); letter-spacing: -0.01em; }
+  .quick-arrow { flex: none; color: var(--color-mute); transition: translate 0.2s var(--ease), color 0.2s var(--ease); }
+  .quick a:hover .quick-arrow { translate: 6px 0; color: var(--color-ink); }
 
   /* Planning */
   .picker { min-width: min(100%, 20rem); }
@@ -45,43 +48,55 @@
   .week {
     --label: 4.5rem;
     display: grid; grid-template-columns: var(--label) repeat(10, minmax(0, 1fr));
+    grid-template-rows: auto repeat(3, minmax(3.25rem, auto));
     border-bottom: 1px solid var(--color-line); user-select: none; -webkit-user-select: none;
   }
-  .week-corner, .row-label { border-right: 1px solid var(--color-line); }
+  /* placement explicite : blocs fusionnés et cases de sélection se superposent */
+  .r-head { grid-row: 1; } .r-work { grid-row: 2; } .r-staffing { grid-row: 3; } .r-both { grid-row: 2 / span 2; } .r-presence { grid-row: 4; }
+  .c-1 { grid-column-start: 2; } .w-1 { grid-column-end: span 1; }
+  .c-2 { grid-column-start: 3; } .w-2 { grid-column-end: span 2; }
+  .c-3 { grid-column-start: 4; } .w-3 { grid-column-end: span 3; }
+  .c-4 { grid-column-start: 5; } .w-4 { grid-column-end: span 4; }
+  .c-5 { grid-column-start: 6; } .w-5 { grid-column-end: span 5; }
+  .c-6 { grid-column-start: 7; } .w-6 { grid-column-end: span 6; }
+  .c-7 { grid-column-start: 8; } .w-7 { grid-column-end: span 7; }
+  .c-8 { grid-column-start: 9; } .w-8 { grid-column-end: span 8; }
+  .c-9 { grid-column-start: 10; } .w-9 { grid-column-end: span 9; }
+  .c-10 { grid-column-start: 11; } .w-10 { grid-column-end: span 10; }
   .day-head {
-    grid-column: span 2; display: flex; gap: var(--space-1); justify-content: center; align-items: baseline;
-    padding: var(--space-2) 0; font-size: var(--step--1); border-right: 1px solid var(--color-line);
+    display: flex; gap: var(--space-1); justify-content: center; align-items: baseline;
+    padding: var(--space-2) 0; font-size: var(--step--1); border-left: 1px solid var(--color-line);
   }
-  .day-head:nth-child(6) { border-right: 0; }
   .day-head.is-today { color: var(--color-accent); box-shadow: inset 0 -2px 0 var(--color-accent); }
   .day-head.is-off { color: var(--color-mute); }
   .row-label {
-    display: flex; align-items: center; padding-inline: var(--space-2); font-size: var(--step--2);
-    color: var(--color-mute); border-top: 1px solid var(--color-line);
+    grid-column: 1; display: flex; align-items: center; padding-inline: var(--space-2); font-size: var(--step--2);
+    color: var(--color-mute); border-top: 1px solid var(--color-line); border-right: 1px solid var(--color-line);
   }
-  .cell {
+  .block {
     --hatch: var(--color-line);
-    min-height: 3.25rem; border: 0; border-top: 1px solid var(--color-line); background: var(--color-paper);
-    font: 600 var(--step--2) var(--font-mono); color: var(--tone-fg); cursor: pointer; touch-action: none;
-    display: grid; place-items: center; overflow: hidden;
+    display: grid; place-items: center; min-width: 0; padding-inline: var(--space-1); overflow: hidden;
+    border-top: 1px solid var(--color-line); border-right: 1px solid var(--color-line);
+    font-size: var(--step--2); line-height: 1.2; font-weight: 500; color: var(--tone-fg); text-align: center;
   }
-  .cell-am { border-right: 1px dashed var(--color-line); }
-  .cell-pm { border-right: 1px solid var(--color-line); }
-  .cell:nth-child(11n + 6) { border-right: 0; }
-  .cell.has-value { background-color: var(--tone-bg); }
-  .cell.is-hatched {
+  .block span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .block.is-am-end { border-right-style: dashed; }
+  .block.is-last { border-right: 0; }
+  .block.has-value { background-color: var(--tone-bg); }
+  .block.is-hatched {
     --hatch: color-mix(in srgb, var(--tone-fg, var(--color-mute)) 35%, transparent);
     background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 6px);
   }
-  .cell.is-hatched:not(.has-value) { --tone-fg: var(--color-mute); }
-  .cell:disabled { cursor: default; color: var(--color-mute); font-weight: 400; }
+  .block.is-hatched:not(.has-value) { --tone-fg: var(--color-mute); }
+  .cell { position: relative; z-index: 1; border: 0; background: none; cursor: pointer; touch-action: none; }
+  .cell:disabled { cursor: default; }
   .cell:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--color-ink); }
   .cell.is-selected { box-shadow: inset 0 0 0 2px var(--color-accent); }
   .cell:focus-visible { outline-offset: -2px; }
   @media (min-width: 48rem) {
-    .week { --label: 6.5rem; }
+    .week { --label: 6.5rem; grid-template-rows: auto repeat(3, minmax(3.75rem, auto)); }
     .row-label { font-size: var(--step--1); padding-inline: var(--space-4); }
-    .cell { min-height: 3.75rem; font-size: var(--step--1); }
+    .block { font-size: var(--step--1); padding-inline: var(--space-2); }
   }
 
   .cell-menu {
@@ -160,7 +175,6 @@
   .leia-msg { max-width: 88%; white-space: pre-line; font-size: var(--step--1); }
   .leia-msg.is-user { align-self: end; padding: var(--space-2) var(--space-3); background: var(--color-wash); }
   .leia-msg.is-busy { display: flex; gap: var(--space-2); align-items: center; color: var(--color-mute); }
-  .leia-confirm { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-accent); font-size: var(--step--1); }
   .leia-form { display: flex; gap: var(--space-2); align-items: end; padding: var(--space-3); border-top: 1px solid var(--color-line); }
   .leia-form textarea { flex: 1; min-height: var(--tap); padding: var(--space-2); border: 1px solid var(--color-line); resize: none; font-size: var(--step-0); }
   .leia-form textarea:focus { border-color: var(--color-accent); outline: 0; }
