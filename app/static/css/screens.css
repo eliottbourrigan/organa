@@ -52,7 +52,7 @@
     border-bottom: 1px solid var(--color-line); user-select: none; -webkit-user-select: none;
   }
   /* placement explicite : blocs fusionnés et cases de sélection se superposent */
-  .r-head { grid-row: 1; } .r-work { grid-row: 2; } .r-staffing { grid-row: 3; } .r-both { grid-row: 2 / span 2; } .r-presence { grid-row: 4; }
+  .r-head { grid-row: 1; } .r-work { grid-row: 2; } .r-staffing { grid-row: 3; } .r-both { grid-row: 2 / span 2; } .r-all { grid-row: 2 / span 3; } .r-low { grid-row: 3 / span 2; } .r-presence { grid-row: 4; }
   .c-1 { grid-column-start: 2; } .w-1 { grid-column-end: span 1; }
   .c-2 { grid-column-start: 3; } .w-2 { grid-column-end: span 2; }
   .c-3 { grid-column-start: 4; } .w-3 { grid-column-end: span 3; }

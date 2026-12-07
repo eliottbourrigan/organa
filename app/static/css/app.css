@@ -98,6 +98,7 @@
 
 @layer layout {
   .page { width: min(100%, var(--page)); margin-inline: auto; }
+  @media (min-width: 81rem) { .page { border-inline: 1px solid var(--color-line); } }  /* dès qu'il y a des marges */
   .stack-s > * + * { margin-top: var(--space-2); }
   .stack-m > * + * { margin-top: var(--space-4); }
   .cluster { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }

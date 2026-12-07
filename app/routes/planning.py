@@ -78,7 +78,7 @@ def _outlines(halfdays, zone) -> list[dict]:
             ("l", zone.get((r, i - 1)) != z),
             ("r", zone.get((r, i + 1)) != z),
         ]
-        row = "work" if r == 0 else "staffing"
+        row = "work" if r == 0 else "low" if halfdays[i][1]["key"][0] == "l" else "staffing"
         sides = " ".join(f"ol-{s}" for s, on in sides if on)
         out.append({"row": row, "col": i + 1, "tone": halfdays[i][r]["tone"], "sides": sides})
     return out
@@ -88,7 +88,8 @@ def _blocks(halfdays: list[tuple[dict, dict]], zone) -> list[dict]:
     """Blocs affichés des lignes Réalisé et Staffé.
 
     Des demi-journées successives au réalisé ET au staffé identiques forment un seul bloc ; quand réalisé et staffé
-    sont la même mission (ou un férié), le bloc couvre les deux lignes. Les cases vides ne se fusionnent pas.
+    sont la même mission (ou un férié), le bloc couvre les deux lignes ; un congé couvre aussi
+    la présence. Les cases vides ne se fusionnent pas.
     Le libellé n'est écrit qu'une fois par zone, dans son plus grand bloc.
     """
     out, i = [], 0
@@ -100,7 +101,9 @@ def _blocks(halfdays: list[tuple[dict, dict]], zone) -> list[dict]:
                 j += 1
         place = {"col": i + 1, "span": j - i, "am_end": (j - 1) % 2 == 0, "last": j == len(halfdays)}
         if work["key"] and work["key"] == staff["key"]:
-            out.append({**work, **place, "row": "both", "zone": zone.get((0, i)), "area": 2 * (j - i)})
+            rows = 3 if work["key"][0] == "l" else 2
+            row = "all" if rows == 3 else "both"
+            out.append({**work, **place, "row": row, "zone": zone.get((0, i)), "area": rows * (j - i)})
         else:
             out.append({**work, **place, "row": "work", "zone": zone.get((0, i)), "area": j - i})
             out.append({**staff, **place, "row": "staffing", "zone": zone.get((1, i)), "area": j - i})
@@ -133,7 +136,7 @@ def _presence(items: list[tuple[str | None, bool]]) -> list[dict]:
 
 def _mark_new(blocks: list[dict], row: str, indexes: set[int]) -> None:
     """Marque les blocs que l'utilisateur vient de remplir : ils apparaissent avec une courte animation."""
-    rows = {row, "both"} if row in ("work", "staffing") else {row}
+    rows = {row, "both", "all"} if row in ("work", "staffing") else {row}
     for b in blocks:
         b["new"] = b["row"] in rows and not indexes.isdisjoint(range(b["col"] - 1, b["col"] - 1 + b["span"]))
 
@@ -152,11 +155,14 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None, changed
     for d in dates.week_days(start):
         holiday = not dates.is_workday(d)
         days.append({"date": d, "label": dates.JOURS_COURTS[d.weekday()], "today": d == today, "holiday": holiday})
-    halfdays, buttons, presence, ids = [], [], [], []
+    halfdays, buttons, presence, ids, leaves_at = [], [], [], [], set()
     for d in days:
         for p in dates.PERIODS:
             c = cells.get((d["date"].isoformat(), p))
             work, staff = _work(c, missions, d["holiday"]), _staffing(c, missions, d["holiday"])
+            leave = work["key"] and work["key"][0] == "l"
+            if leave:
+                staff = {**work, "text": "", "client": ""}  # le congé couvre les trois lignes
             halfdays.append((work, staff))
             i = len(halfdays)
             when = f"{d['label']} {d['date'].day} {PERIOD_LABELS[p]}"
@@ -164,14 +170,16 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None, changed
             ids.append(cell_id)
             pres = c["presence"] if c and not d["holiday"] else None
             presence.append((pres, d["holiday"]))
+            if leave:
+                leaves_at.add(len(ids) - 1)
             titles = (work["title"], staff["title"], planning.PRESENCES.get(pres, ""))
             for (key, label), title in zip(ROWS, titles, strict=True):
                 aria = f"{when}, {label}" + (f" : {title}" if title else "")
-                buttons.append(
-                    {"row": key, "col": i, "index": i - 1, "id": cell_id, "disabled": d["holiday"], "aria": aria}
-                )
+                off = d["holiday"] or (leave and key != "work")  # sur un congé, seul le réalisé se modifie
+                buttons.append({"row": key, "col": i, "index": i - 1, "id": cell_id, "disabled": off, "aria": aria})
     zone = _regions(halfdays)
-    blocks, presence = _blocks(halfdays, zone), _presence(presence)
+    blocks = _blocks(halfdays, zone)
+    presence = [b for b in _presence(presence) if b["col"] - 1 not in leaves_at]
     picked = set(changed[1].split(","))
     _mark_new(blocks + presence, changed[0], {k for k, cell_id in enumerate(ids) if cell_id in picked})
     return {

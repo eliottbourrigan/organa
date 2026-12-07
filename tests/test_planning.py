@@ -155,3 +155,18 @@ def test_presence_fusionnee():
     assert len(blocks) == 7  # les cases vides et fériées restent séparées
     _mark_new(blocks, "presence", {4})
     assert [b["new"] for b in blocks[:3]] == [False, True, False]
+
+
+def test_conge_sur_trois_lignes(conn, org):
+    from app.routes.planning import _context
+
+    con = people.get(conn, org["CON"])
+    planning.apply(conn, con, con["id"], "presence", "2026-12-08:AM", "office")
+    planning.apply(conn, con, con["id"], "work", "2026-12-08:AM,2026-12-08:PM", "l:MAL")
+    assert planning.week(conn, con["id"], date(2026, 12, 7))[("2026-12-08", "AM")]["presence"] is None
+    with pytest.raises(people.Forbidden):
+        planning.apply(conn, con, con["id"], "presence", "2026-12-08:PM", "remote")
+    ctx = _context(conn, con, con["id"], "2026-12-07")
+    leave = [b for b in ctx["blocks"] if b["row"] == "all"]
+    assert [(b["col"], b["span"]) for b in leave] == [(3, 2)]
+    assert not [b for b in ctx["presence"] if b["col"] in (3, 4)]

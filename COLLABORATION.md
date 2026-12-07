@@ -17,6 +17,13 @@ Format d'une entrée :
 
 <!-- entrées -->
 
+## 2026-12-07 — Congé sur trois lignes, bordure de page (Claude, pour Eliott)
+
+- Planning : un congé, quel qu'il soit, est un seul bloc qui couvre Réalisé, Staffé et Présence (contour compris).
+  Décision : poser un congé efface aussi la présence de la case (le staffing l'était déjà) ; une présence ou un
+  staffing sur un congé est refusé. Sur un congé, seules les cases du Réalisé restent cliquables.
+- `.page` reçoit une bordure grise à gauche et à droite dès que l'écran laisse des marges (81rem et plus).
+
 ## 2026-12-07 — Présence fusionnée, animation au remplissage (Claude, pour Eliott)
 
 - Planning : les demi-journées successives au même lieu forment un seul rectangle gris clair ; libellé à côté de

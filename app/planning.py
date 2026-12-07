@@ -145,6 +145,8 @@ def apply(conn, user, consultant_id: int, row: str, cells: str, value: str) -> d
             elif row == "staffing":
                 _set_staffing(conn, consultant_id, cell, day, value)
             elif row == "presence":
+                if cell["leave_type"]:
+                    raise people.Forbidden("Pas de présence sur un congé.")
                 if value and value not in PRESENCES:
                     raise people.Forbidden("Présence inconnue.")
                 _update(conn, cell, presence=value or None)
@@ -181,7 +183,7 @@ def _set_work(conn, consultant_id: int, cell, day: date, value: str) -> int:
         if ref in leaves.COUNTED and leaves.available(conn, consultant_id, ref) < 0.5:
             raise people.Forbidden(f"Solde insuffisant ({leaves.LEAVES[ref][0]}).")
         status = "validated" if ref == "MAL" else "requested"  # la maladie ne se valide pas
-        _update(conn, cell, leave_type=ref, leave_status=status)
+        _update(conn, cell, leave_type=ref, leave_status=status, presence=None)
         return 0
     mission = get_mission(conn, int(ref)) if kind == "m" and ref.isdigit() else None
     assigned = (
