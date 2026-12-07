@@ -17,6 +17,18 @@ Format d'une entrée :
 
 <!-- entrées -->
 
+## 2026-12-07 — Contours de compte, jauges en jours, police mono (Claude, pour Eliott)
+
+- Planning : le trigramme du client s'affiche au-dessus du nom de la mission. Les demi-journées d'un même compte
+  (réalisé ou staffé, lignes 1 et 2) qui se touchent forment une zone ; un seul contour fin entoure toute la zone
+  et passe au-dessus des trous (ex. staffé partout sauf mercredi : le mercredi non staffé reste dans le contour).
+  Calcul côté serveur (`_regions`, `_outlines` dans routes/planning.py), un trait par côté de case en bordure.
+- Jauges : chaque jour est un rectangle plat arrondi, coupé en deux demi-journées (`segments()` dans web.py,
+  macro `segs`). Au-delà de la limite, les jours passent en rouge.
+- Décision : DM Mono (300 et 400, SIL OFL, via vendor.toml) remplace Geist Mono, jugée peu élégante ; graisse
+  300 par défaut pour trigrammes et codes.
+- Question toujours ouverte : sélecteur de date maison ou natif (la police du calendrier natif ne se règle pas).
+
 ## 2026-12-07 — Premières corrections après essai (Claude, pour Eliott)
 
 - Fait : police à chasse fixe Geist Mono (trigrammes, codes) à la place de la monospace système ; `tzdata` en

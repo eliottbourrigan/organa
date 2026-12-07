@@ -25,8 +25,9 @@
     {% endfor %}
     {% for key, label in rows %}<div class="row-label r-{{ key }}">{{ label }}</div>{% endfor %}
     {% for b in blocks %}
-    <div class="block r-{{ b.row }} c-{{ b.col }} w-{{ b.span }}{% if b.tone is not none %} has-value tone-{{ b.tone }}{% endif %}{% if b.hatched %} is-hatched{% endif %}{% if b.am_end %} is-am-end{% endif %}{% if b.last %} is-last{% endif %}" aria-hidden="true"><span>{{ b.text }}</span></div>
+    <div class="block r-{{ b.row }} c-{{ b.col }} w-{{ b.span }}{% if b.tone is not none %} has-value tone-{{ b.tone }}{% endif %}{% if b.hatched %} is-hatched{% endif %}{% if b.am_end %} is-am-end{% endif %}{% if b.last %} is-last{% endif %}{% if b.outlined %} is-outlined{% endif %}" aria-hidden="true">{% if b.text %}<p>{% if b.client %}<span class="block-client">{{ b.client }}</span>{% endif %}<span>{{ b.text }}</span></p>{% endif %}</div>
     {% endfor %}
+    {% for o in outlines %}<div class="outline r-{{ o.row }} c-{{ o.col }} tone-{{ o.tone }} {{ o.sides }}" aria-hidden="true"></div>{% endfor %}
     {% for c in presence %}
     <div class="block r-presence c-{{ c.col }} w-1{% if c.off %} is-hatched{% endif %}{% if c.am_end %} is-am-end{% endif %}{% if c.last %} is-last{% endif %}" aria-hidden="true">{% if c.icon %}{{ presence_icon(c.icon) }}{% endif %}</div>
     {% endfor %}

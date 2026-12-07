@@ -12,7 +12,8 @@ from app.web import render, screen
 router = APIRouter()
 ROWS = [("work", "Réalisé"), ("staffing", "Staffé"), ("presence", "Présence")]
 PERIOD_LABELS = {"AM": "matin", "PM": "après-midi"}
-EMPTY = {"key": None, "text": "", "tone": None, "hatched": False, "title": ""}
+EMPTY = {"key": None, "client": "", "text": "", "tone": None, "hatched": False, "title": ""}
+OUTLINED = ("m", "l")  # missions et congés ont un contour ; non staffé et férié restent de simples hachures
 
 
 def _work(c, missions: dict, holiday: bool) -> dict:
@@ -21,7 +22,8 @@ def _work(c, missions: dict, holiday: bool) -> dict:
         return {**EMPTY, "key": ("h",), "text": "Férié", "hatched": True, "title": "Férié"}
     work = c and missions.get(c["work_mission_id"])
     if work:
-        return {**EMPTY, "key": ("m", work["id"]), "text": work["name"], "tone": work["tone"],
+        return {**EMPTY, "key": ("m", work["id"]), "client": work["client_trigram"], "text": work["name"],
+                "tone": work["tone"],
                 "title": f"{work['client_name']} — {work['name']}"}  # fmt: skip
     if c and c["leave_type"]:
         label = leaves.LEAVES[c["leave_type"]][0]
@@ -37,7 +39,8 @@ def _staffing(c, missions: dict, holiday: bool) -> dict:
         return {**EMPTY, "key": ("h",), "hatched": True, "title": "Férié"}
     staffed = c and missions.get(c["staffing_mission_id"])
     if staffed:
-        return {**EMPTY, "key": ("m", staffed["id"]), "text": staffed["name"], "tone": staffed["tone"],
+        return {**EMPTY, "key": ("m", staffed["id"]), "client": staffed["client_trigram"], "text": staffed["name"],
+                "tone": staffed["tone"],
                 "title": f"Staffé : {staffed['name']}"}  # fmt: skip
     work = c and missions.get(c["work_mission_id"])
     if work and planning.is_staffed(work):
@@ -45,11 +48,48 @@ def _staffing(c, missions: dict, holiday: bool) -> dict:
     return EMPTY
 
 
-def _blocks(halfdays: list[tuple[dict, dict]]) -> list[dict]:
+def _regions(halfdays: list[tuple[dict, dict]]) -> dict[tuple[int, int], int]:
+    """Zones d'un seul tenant : (ligne 0 réalisé | 1 staffé, demi-journée) → numéro de zone, cases à contour seules.
+
+    Une mission réalisée et staffée sur des cases qui se touchent forme une seule zone, donc un seul contour.
+    """
+    keys = {(r, i): halfdays[i][r]["key"] for i in range(len(halfdays)) for r in (0, 1)}
+    zone, n = {}, 0
+    for start, key in keys.items():
+        if start in zone or not key or key[0] not in OUTLINED:
+            continue
+        n, todo = n + 1, [start]
+        while todo:
+            r, i = todo.pop()
+            if (r, i) in zone or keys.get((r, i)) != key:
+                continue
+            zone[(r, i)] = n
+            todo += [(1 - r, i), (r, i - 1), (r, i + 1)]
+    return zone
+
+
+def _outlines(halfdays, zone) -> list[dict]:
+    """Un trait sur chaque côté de case qui borde une autre zone : ensemble, ils dessinent le polygone."""
+    out = []
+    for (r, i), z in zone.items():
+        sides = [
+            ("t", r == 0 or zone.get((0, i)) != z),
+            ("b", r == 1 or zone.get((1, i)) != z),
+            ("l", zone.get((r, i - 1)) != z),
+            ("r", zone.get((r, i + 1)) != z),
+        ]
+        row = "work" if r == 0 else "staffing"
+        sides = " ".join(f"ol-{s}" for s, on in sides if on)
+        out.append({"row": row, "col": i + 1, "tone": halfdays[i][r]["tone"], "sides": sides})
+    return out
+
+
+def _blocks(halfdays: list[tuple[dict, dict]], zone) -> list[dict]:
     """Blocs affichés des lignes Réalisé et Staffé.
 
     Des demi-journées successives au réalisé ET au staffé identiques forment un seul bloc ; quand réalisé et staffé
     sont la même mission (ou un férié), le bloc couvre les deux lignes. Les cases vides ne se fusionnent pas.
+    Le libellé n'est écrit qu'une fois par zone, dans son plus grand bloc.
     """
     out, i = [], 0
     while i < len(halfdays):
@@ -60,10 +100,19 @@ def _blocks(halfdays: list[tuple[dict, dict]]) -> list[dict]:
                 j += 1
         place = {"col": i + 1, "span": j - i, "am_end": (j - 1) % 2 == 0, "last": j == len(halfdays)}
         if work["key"] and work["key"] == staff["key"]:
-            out.append({**work, **place, "row": "both"})
+            out.append({**work, **place, "row": "both", "zone": zone.get((0, i)), "area": 2 * (j - i)})
         else:
-            out += [{**work, **place, "row": "work"}, {**staff, **place, "row": "staffing"}]
+            out.append({**work, **place, "row": "work", "zone": zone.get((0, i)), "area": j - i})
+            out.append({**staff, **place, "row": "staffing", "zone": zone.get((1, i)), "area": j - i})
         i = j
+    best = {}
+    for b in out:
+        if b["zone"] and b["area"] > best.get(b["zone"], {"area": 0})["area"]:
+            best[b["zone"]] = b
+    for b in out:
+        b["outlined"] = bool(b["zone"])
+        if b["zone"] and best[b["zone"]] is not b:
+            b["text"], b["client"] = "", ""
     return out
 
 
@@ -98,6 +147,7 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None) -> dict
                 buttons.append(
                     {"row": key, "col": i, "index": i - 1, "id": cell_id, "disabled": d["holiday"], "aria": aria}
                 )
+    zone = _regions(halfdays)
     return {
         "target": target,
         "team": people.manageable(conn, user),
@@ -110,7 +160,8 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None) -> dict
         "this_week": dates.monday(today),
         "days": days,
         "rows": ROWS,
-        "blocks": _blocks(halfdays),
+        "blocks": _blocks(halfdays, zone),
+        "outlines": _outlines(halfdays, zone),
         "presence": presence,
         "buttons": buttons,
         "assigned": assigned,
