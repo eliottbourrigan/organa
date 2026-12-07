@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.number }} — Organa{% endblock %}
+{% block body %}
+<main class="invoice">
+  <nav class="invoice-tools no-print cluster spread">
+    <a class="btn btn-quiet" href="/documents">Documents</a>
+    <button class="btn btn-primary" type="button" x-data="printer" x-on:click="print">Imprimer</button>
+  </nav>
+  <header class="invoice-head">
+    <div>
+      <p class="invoice-brand">IODA</p>
+      {% if company %}<p class="small pre">{{ company }}</p>{% endif %}
+    </div>
+    <div class="invoice-meta">
+      <h1>Facture</h1>
+      <p class="mono">{{ invoice.number }}</p>
+      <p class="small">Émise le {{ invoice.created_at[:10]|short_date }} {{ invoice.created_at[:4] }}</p>
+    </div>
+  </header>
+  <section class="invoice-client">
+    <p class="small muted">Client</p>
+    <p class="strong">{{ invoice.client_name }}</p>
+    {% if invoice.client_address %}<p class="small pre">{{ invoice.client_address }}</p>{% endif %}
+  </section>
+  <p>{{ invoice.mission_name }}, du {{ invoice.period_start|short_date }} au {{ invoice.period_end|short_date }} {{ invoice.period_end[:4] }}</p>
+  <table class="invoice-table">
+    <thead><tr><th>Consultant</th><th class="num">Jours</th><th class="num">TJM HT</th><th class="num">Montant HT</th></tr></thead>
+    <tbody>
+      {% for l in lines %}
+      <tr><td>{{ l.name }}</td><td class="num">{{ l.days|days }}</td><td class="num">{{ invoice.daily_rate_cents|euros }}</td><td class="num">{{ (l.days * invoice.daily_rate_cents)|round|int|euros }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td>Total HT</td><td class="num">{{ invoice.days|days }}</td><td></td><td class="num">{{ invoice.amount_cents|euros }}</td></tr>
+      <tr><td>TVA 20 %</td><td></td><td></td><td class="num">{{ vat|euros }}</td></tr>
+      <tr class="strong"><td>Total TTC</td><td></td><td></td><td class="num">{{ total|euros }}</td></tr>
+    </tfoot>
+  </table>
+</main>
+{% endblock %}

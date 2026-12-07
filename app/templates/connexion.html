@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Connexion — Organa{% endblock %}
+{% block body %}
+<main class="login">
+  <div class="login-brand">
+    <p class="brand-company">IODA</p>
+    <h1>Organa</h1>
+  </div>
+  <form class="login-form stack-m" method="post" action="/connexion">
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if first %}
+    <p>Première connexion, {{ first.first_name }} : choisis ton mot de passe.</p>
+    <input type="hidden" name="trigram" value="{{ first.trigram }}">
+    <label class="field"><span class="field-label">Nouveau mot de passe (8 caractères minimum)</span>
+      <input name="password" type="password" autocomplete="new-password" minlength="8" required autofocus></label>
+    <label class="field"><span class="field-label">Le même, une seconde fois</span>
+      <input name="confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+    {% else %}
+    <label class="field"><span class="field-label">Trigramme</span>
+      <input name="trigram" value="{{ trigram }}" autocomplete="username" autocapitalize="characters" maxlength="3" required{% if not trigram %} autofocus{% endif %}></label>
+    <label class="field"><span class="field-label">Mot de passe</span>
+      <input name="password" type="password" autocomplete="current-password"{% if trigram %} autofocus{% endif %}></label>
+    {% endif %}
+    {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+    <button class="btn btn-primary" type="submit">{{ "Enregistrer et entrer" if first else "Se connecter" }}</button>
+  </form>
+</main>
+{% endblock %}

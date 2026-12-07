@@ -16,3 +16,49 @@ Format d'une entrée :
 ```
 
 <!-- entrées -->
+
+## 2026-12-07 — Premier prototype complet (Claude, pour Eliott)
+
+- Fait : connexion (trigramme + mot de passe), accueil (actualités, liens, état de la semaine, équipe, congés à
+  valider), planning (semaine par demi-journée : travail, staffing, présence ; sélection au glisser ; budgets ;
+  soldes), organigramme, missions et répartition (leaders), factures (leaders), Leia (barre latérale, Azure OpenAI).
+  Tables : consultant, client, mission, assignment, halfday, leave_balance, news, invoice, help_seen, attempt.
+  Données de démo : `uv run organa seed`.
+- Décision : règles de gestion validées avec Eliott — un manager gère toute son équipe en dessous et fait tout ce
+  que le consultant peut faire ; seuls les leaders valident les congés, créent missions et factures, publient les
+  actualités ; un congé modifié repasse « demandé » ; maladie validée d'office ; pas de congé au-delà du solde ;
+  staffing = 0,5 j par demi-journée, refusé au-delà des jours affectés, du max semaine/mois du consultant ou du
+  budget de la mission sur sa période ; quand le travail ne peut pas être staffé, la case est hachurée ; une
+  période facturée est verrouillée ; lundi-vendredi, fériés français calculés et grisés.
+- Décision (écart à STACK.md §5/§8) : mot de passe maison (scrypt de la stdlib, cookie de session signé HMAC)
+  plutôt que lien magique, et pas de code d'accès partagé — demande d'Eliott (comptes créés à la main, démo) ;
+  5 échecs par IP → 15 min de blocage. Première connexion : celui qui connaît le trigramme choisit le mot de passe,
+  acceptable pour une démo, à revoir avant un vrai usage.
+- Décision : dépendance `httpx` passée en production pour appeler Azure OpenAI (REST Chat Completions + function
+  calling, comme Toucan), plutôt que le SDK `openai` — quelques lignes suffisent. Les outils de Leia appellent les
+  mêmes fonctions métier que les routes, où les droits sont vérifiés (`people.Forbidden`) ; toute écriture est
+  confirmée par l'utilisateur ; l'historique vit dans la page, rien n'est stocké.
+- Décision : erreurs de formulaire et refus métier en toast (texte du serveur, 403) plutôt que sous le champ :
+  un seul chemin pour les clics et pour Leia.
+- Design : fond blanc #ffffff, encre #0b0b0c, gris #6b6b70, traits #e7e7ea, lavis #f6f6f7, un accent indigo
+  #3b2bff (moi, sélection, aujourd'hui, Leia) ; 8 teintes pâles fond/encre pour missions et avatars. Inter pour
+  le texte, monospace système pour trigrammes et codes. Écrans en panneaux séparés par des traits fins (grille
+  « suisse »), seuls les boutons sont arrondis. Hachures = pas encore acquis (non staffé, congé demandé, férié).
+  Seul endroit audacieux : le nom Organa en très grand sur la connexion.
+  ```
+  ┌ Organa IODA │ Accueil │ Planning │ Organigramme │ Missions │ Documents │      (Leia) (CMA) ┐
+  ├──────────────────────────────────────────────────────────────────────────────────────────┤
+  │ Titre                                                               contexte (sélecteur) │
+  ├───────────────────────────────────────────────────────────┬──────────────────────────────┤
+  │ panneau principal                                         │ panneau secondaire           │
+  └───────────────────────────────────────────────────────────┴──────────────────────────────┘
+  ```
+- Décision : CLAUDE.md ne parle plus de semaines de revue alternées (Eliott : ce n'est pas le fonctionnement ici).
+- Question ouverte (Eliott) : coordonnées d'IODA sur les factures (adresse, SIRET) — lues dans le réglage
+  `company_address` s'il existe ; format des documents à ajuster avec les équipes.
+- À suivre : → TODO.md
+
+## 2026-12-07 — Création
+
+- Projet `organa` initialisé depuis friponetgalopin/boilerplate v1.5.2, domaine `organa.ebgn.fr`.
+

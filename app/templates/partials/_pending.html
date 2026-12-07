@@ -1,0 +1,20 @@
+<ul id="pending" class="list">
+  {% for p in pending %}
+  <li>
+    <span class="avatar tone-{{ tone_for(p.trigram) }}" title="{{ p.name }}">{{ p.trigram }}</span>
+    <div class="grow">
+      <p class="small">{{ p.label }}, {{ p.days|days }} j</p>
+      <p class="small muted">{{ p.start|short_date }}{% if p.end != p.start %} – {{ p.end|short_date }}{% endif %}</p>
+    </div>
+    <form class="cluster" hx-post="/conges/decision" hx-target="#pending" hx-swap="outerHTML">
+      <input type="hidden" name="consultant_id" value="{{ p.consultant_id }}">
+      <input type="hidden" name="start" value="{{ p.start }}"><input type="hidden" name="end" value="{{ p.end }}">
+      <input type="hidden" name="leave_type" value="{{ p.type }}">
+      <button class="btn btn-quiet" name="approve" value="0" type="submit">Refuser</button>
+      <button class="btn btn-primary" name="approve" value="1" type="submit">Valider</button>
+    </form>
+  </li>
+  {% else %}
+  <li class="small muted">Aucune demande en attente.</li>
+  {% endfor %}
+</ul>

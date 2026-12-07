@@ -1,36 +1,40 @@
-# PITCH — __titre__
-
-<!-- Une page, écrite par la personne qui porte le projet. Claude ne la modifie pas sans le demander.
-     Chaque rubrique en quelques phrases ; un exemple entre parenthèses, à remplacer. -->
+# PITCH — Organa
 
 ## Auteur
 
-<!-- Qui porte le projet cette semaine. (Eliott) -->
+Eliott, pour IODA.
 
 ## Projet
 
-<!-- Nom et une phrase. (Iodej : choisir en deux minutes où déjeuner entre collègues.) -->
+Organa : l'outil interne d'IODA pour suivre le planning, le staffing et les congés des consultants, avec Leia,
+une assistante intégrée.
 
 ## Problème
 
-<!-- Ce qui ne va pas aujourd'hui, pour qui, et comment c'est contourné. (Chaque midi, 15 minutes de messages pour
-     décider du restaurant, et ceux qui ne répondent pas mangent seuls.) -->
+Le travail réel, le staffing vendu aux clients, la présence et les congés de la trentaine de consultants sont
+suivis à des endroits différents. On ne sait pas simplement si la semaine est remplie, combien de jours restent sur
+une mission, ni qui manage qui.
 
 ## Pour qui
 
-<!-- Les personnes précises qui vont l'utiliser : combien, où, avec quel appareil. (Les 8 personnes du bureau de
-     Nantes, sur téléphone, entre 11 h 30 et 12 h.) -->
+Les 30 consultants d'IODA, surtout sur ordinateur. Les managers remplissent aussi le planning de leurs équipes ; les
+leaders créent les missions, affectent les consultants, valident les congés et préparent les factures.
 
 ## Version minimale
 
-<!-- Ce que fait le prototype, du point de vue de l'utilisateur, en 3 à 5 phrases ou étapes. Rien de plus. -->
+1. Chacun se connecte avec son trigramme et un mot de passe choisi à la première connexion.
+2. Planning de la semaine par demi-journée : travail, staffing (déduit du travail, sous contraintes de budget) et
+   présence ; congés demandés puis validés par un leader ; budgets et soldes visibles.
+3. Accueil (actualités, liens, état de la semaine), organigramme, missions et répartition des jours (leaders),
+   factures simples (leaders).
+4. Leia, un chatbot dans une barre latérale, qui fait ce que l'utilisateur a le droit de faire, et rien de plus.
 
 ## Fini quand
 
-<!-- Un critère mesurable qui clôt le prototype d'une semaine. (5 collègues ont voté trois midis de suite, et le
-     groupe proposé a été suivi au moins deux fois.) -->
+Une démo locale où un consultant remplit sa semaine, un manager celle de son équipe, un leader crée une mission,
+valide un congé et sort une facture, et où Leia fait l'une de ces actions sur demande.
 
 ## Hors scope
 
-<!-- Ce qu'on ne fera pas cette semaine, même si c'est tentant. (Comptes utilisateurs, historique, notation des
-     restaurants, application mobile.) -->
+Inscription en ligne, lien avec l'e-mail, mot de passe oublié en ligne (la CLI le remet à zéro), acquisition
+automatique des congés, format définitif des documents, déploiement.

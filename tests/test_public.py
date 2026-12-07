@@ -3,15 +3,15 @@
 from app import config
 
 
-def test_accueil(client):
-    r = client.get("/")
+def test_connexion_page(client):
+    r = client.get("/connexion")
     assert r.status_code == 200
     assert config.TITLE in r.text
     assert "/static/css/app.css?v=" in r.text
 
 
 def test_entetes_de_securite(client):
-    h = client.get("/").headers
+    h = client.get("/connexion").headers
     assert "default-src 'self'" in h["content-security-policy"]
     assert "unsafe-inline" not in h["content-security-policy"]
     assert h["x-content-type-options"] == "nosniff"
@@ -40,11 +40,9 @@ def test_sante(client, data_dir):
     assert client.get("/healthz").status_code == 200
 
 
-def test_robots(client, monkeypatch):
-    assert "Allow: /" in client.get("/robots.txt").text
-    monkeypatch.setattr(config, "PUBLIC", False)
+def test_robots_outil_interne(client):
     assert "Disallow: /" in client.get("/robots.txt").text
-    assert client.get("/").headers["x-robots-tag"].startswith("noindex")
+    assert client.get("/connexion").headers["x-robots-tag"].startswith("noindex")
 
 
 def test_pwa(client):

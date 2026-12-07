@@ -1,0 +1,57 @@
+{% extends "shell.html" %}
+{% block title %}Accueil — Organa{% endblock %}
+{% block content %}
+<div class="screen-head">
+  <h1>Bonjour, {{ user.first_name }}</h1>
+  <a class="week-state{% if not missing %} is-done{% endif %}" href="/planning">
+    <span class="mono small">S{{ week_number }}</span>
+    {% if missing %}<span>{{ missing }} demi-journée{{ "s" if missing > 1 }} à remplir</span>{% else %}<span>Semaine remplie</span>{% endif %}
+  </a>
+</div>
+<div class="split">
+  <section class="panel stack-m" aria-labelledby="news-title">
+    <h2 id="news-title">Actualités</h2>
+    {% if user.is_leader %}
+    <form class="news-form" hx-post="/actualites" hx-target="#news" hx-swap="outerHTML" x-data="resetOnSave">
+      <label class="field grow"><span class="visually-hidden">Nouvelle actualité</span>
+        <textarea name="text" rows="2" maxlength="600" required placeholder="Une nouvelle à partager"></textarea></label>
+      <button class="btn btn-primary" type="submit">Publier</button>
+    </form>
+    {% endif %}
+    {% include "partials/_news.html" %}
+  </section>
+  <aside>
+    <nav class="panel" aria-label="Accès rapides">
+      <ul class="quick">
+        <li><a href="/planning"><span>Planning</span><span class="muted small">Ma semaine</span></a></li>
+        <li><a href="/organigramme"><span>Organigramme</span><span class="muted small">Qui travaille avec qui</span></a></li>
+        {% if user.is_leader %}
+        <li><a href="/missions"><span>Missions</span><span class="muted small">Budgets et affectations</span></a></li>
+        <li><a href="/documents"><span>Documents</span><span class="muted small">Factures</span></a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% if team_size %}
+    <section class="panel stack-s" aria-labelledby="team-title">
+      <h2 id="team-title">Mon équipe</h2>
+      {% if team_missing %}
+      <p class="small">{{ team_missing|length }} sur {{ team_size }} n'ont pas fini leur semaine.</p>
+      <ul class="cluster">{% for c in team_missing %}<li><a href="/planning?c={{ c.id }}" aria-label="Planning de {{ c.first_name }} {{ c.last_name }}">{% from "macros.html" import avatar %}{{ avatar(c) }}</a></li>{% endfor %}</ul>
+      {% else %}<p class="small muted">Toute l'équipe a rempli sa semaine.</p>{% endif %}
+    </section>
+    {% endif %}
+    {% if user.is_leader %}
+    <section class="panel stack-s" aria-labelledby="pending-title">
+      <h2 id="pending-title">Congés à valider</h2>
+      {% include "partials/_pending.html" %}
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block help_title %}Bienvenue sur Organa{% endblock %}
+{% block help %}
+<li>L'accueil donne les actualités d'IODA et l'état de ta semaine.</li>
+<li>Le bouton Leia, en haut à droite, ouvre l'assistante : elle peut faire pour toi tout ce que tu peux faire au clic.</li>
+{% if user.is_leader %}<li>En tant que leader, tu publies les actualités et tu valides les congés ici.</li>{% endif %}
+{% endblock %}

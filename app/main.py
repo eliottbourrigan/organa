@@ -2,15 +2,18 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config, db
-from app.routes import public
+from app.auth import LoginRequired
+from app.people import Forbidden
+from app.routes import auth, documents, home, leia, missions, org, planning
 from app.web import STATIC, is_htmx, render
 
 # Tout est servi par l'application elle-même : aucun CDN, aucun script ni style inline.
@@ -40,7 +43,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
-app.include_router(public.router)
+for module in (auth, home, planning, org, missions, documents, leia):
+    app.include_router(module.router)
 
 
 @app.middleware("http")
@@ -58,6 +62,26 @@ async def headers(request: Request, call_next):
     if request.url.path.startswith("/static/") and "v=" in request.url.query:
         h["Cache-Control"] = "public, max-age=31536000, immutable"
     return response
+
+
+@app.exception_handler(LoginRequired)
+async def login_required(request: Request, exc: LoginRequired):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": "Connexion requise."}, status_code=401)
+    if is_htmx(request):
+        return PlainTextResponse("", headers={"HX-Redirect": "/connexion"})
+    target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    return RedirectResponse(f"/connexion?next={quote(target)}", status_code=303)
+
+
+@app.exception_handler(Forbidden)
+async def forbidden(request: Request, exc: Forbidden):
+    """Règle métier ou droit refusé : le message part tel quel (toast pour HTMX)."""
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": str(exc)}, status_code=403)
+    if is_htmx(request):
+        return PlainTextResponse(str(exc), status_code=403)
+    return render(request, "erreur.html", status_code=403, code=403, message=str(exc))
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -112,8 +136,8 @@ def manifest():
         "start_url": "/",
         "scope": "/",
         "display": "standalone",
-        "background_color": "#fbfbf9",
-        "theme_color": "#fbfbf9",
+        "background_color": "#ffffff",
+        "theme_color": "#ffffff",
         "icons": icons,
     }
     return JSONResponse(data, media_type="application/manifest+json")

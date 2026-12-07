@@ -1,0 +1,19 @@
+{% extends "shell.html" %}
+{% from "macros.html" import mission_tag %}
+{% block title %}{{ mission.name }} — Organa{% endblock %}
+{% block content %}
+<div class="screen-head">
+  <div class="stack-s">
+    <p class="small"><a href="/missions">Missions</a></p>
+    <h1>{{ mission.name }}</h1>
+  </div>
+  <dl class="facts">
+    <div><dt>Client</dt><dd>{{ mission_tag(mission) }} {{ mission.client_name }}</dd></div>
+    <div><dt>Type</dt><dd>{{ kinds[mission.kind][0] }}</dd></div>
+    {% if staffed %}<div><dt>Budget</dt><dd class="tabular">{{ mission.budget_days|days }} j {{ modes[mission.budget_mode] }}</dd></div>
+    <div><dt>TJM</dt><dd class="tabular">{{ mission.daily_rate_cents|euros }}</dd></div>{% endif %}
+    <div><dt>Période</dt><dd>{{ mission.start_date|short_date }} – {{ mission.end_date|short_date if mission.end_date else "sans fin" }}</dd></div>
+  </dl>
+</div>
+{% include "partials/_repartition.html" %}
+{% endblock %}

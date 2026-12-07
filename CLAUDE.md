@@ -1,7 +1,7 @@
-# CLAUDE.md — __titre__ (`__p__`)
+# CLAUDE.md — Organa (`organa`)
 
-Projet créé depuis `friponetgalopin/boilerplate`. Nous sommes deux, et nous travaillons par semaines :
-l'une construit un prototype, la suivante l'autre personne l'utilise et écrit ses retours.
+Projet créé depuis `friponetgalopin/boilerplate`, porté par Eliott pour IODA. Pas de semaines de revue alternées
+ici : les retours d'utilisation arrivent au fil de l'eau dans REVIEW.md.
 
 ## Les fichiers du projet
 
@@ -11,7 +11,7 @@ l'une construit un prototype, la suivante l'autre personne l'utilise et écrit s
 | [STACK.md](STACK.md) | toute la stack technique : règles, commandes, défauts, backend, frontend, déploiement, VPS | lire la section concernée avant d'écrire du code ; ses défauts s'appliquent sans redemander |
 | [TODO.md](TODO.md) | la liste cochable, du bug à la piste long terme, avec une taille XS à XL | ajouter ce que tu repères, cocher ce qui est fait et en ligne |
 | [COLLABORATION.md](COLLABORATION.md) | le journal : ce qui a été fait et décidé, et pourquoi | le lire en début de session ; ajouter une entrée en fin de session ; ne pas rouvrir une décision qui y figure sans raison nouvelle |
-| [REVIEW.md](REVIEW.md) | les retours d'utilisation de la semaine de revue | transformer chaque retour en ligne de TODO.md, puis le cocher |
+| [REVIEW.md](REVIEW.md) | les retours d'utilisation, au fil de l'eau | transformer chaque retour en ligne de TODO.md, puis le cocher |
 
 ## Conversation
 
@@ -78,4 +78,3 @@ barreau qui marche entièrement :
 - `uv run dev` (local, http://localhost:8000), `uv run check` (lint + tests, refusé au push s'il échoue),
   `uv run shot` (captures à regarder). `git push` sur `main` met en ligne.
 - Aucun build, aucun CDN, pas de style ni de JS dans le HTML, fichiers de moins de 400 lignes : voir STACK.md §1.
-- Projet pas encore initialisé (`__p__` dans pyproject.toml) : suivre STACK.md §17.

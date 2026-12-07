@@ -1,0 +1,61 @@
+{% extends "shell.html" %}
+{% from "macros.html" import mission_tag %}
+{% block title %}Missions — Organa{% endblock %}
+{% block content %}
+<div class="screen-head">
+  <h1>Missions</h1>
+</div>
+<div class="split">
+  <section class="panel" aria-labelledby="list-title">
+    <h2 id="list-title" class="visually-hidden">Toutes les missions</h2>
+    <ul class="list">
+      {% for m in missions %}
+      <li>
+        {{ mission_tag(m) }}
+        <a class="grow" href="/missions/{{ m.id }}">{{ m.name }}</a>
+        <span class="small muted tabular">{% if m.budget_days %}{{ m.budget_days|days }} j {{ modes[m.budget_mode] }}{% else %}{{ kinds[m.kind][0] }}{% endif %}</span>
+      </li>
+      {% else %}
+      <li class="empty">Aucune mission. Crée la première avec le formulaire.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <aside>
+    <section class="panel stack-m" aria-labelledby="new-title">
+      <h2 id="new-title">Nouvelle mission</h2>
+      <form class="stack-m" hx-post="/missions" x-data="missionForm">
+        <label class="field"><span class="field-label">Client</span>
+          <select name="client_id" required>{% for c in clients %}<option value="{{ c.id }}">{{ c.trigram }} — {{ c.name }}</option>{% endfor %}</select></label>
+        <label class="field"><span class="field-label">Nom</span><input name="name" required maxlength="80"></label>
+        <label class="field"><span class="field-label">Type</span>
+          <select name="kind" x-model="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ k }} — {{ v[0] }}</option>{% endfor %}</select></label>
+        <div class="form-grid">
+          <label class="field"><span class="field-label">Début</span><input name="start_date" type="date" required></label>
+          <label class="field"><span class="field-label">Fin (optionnelle)</span><input name="end_date" type="date"></label>
+        </div>
+        <div class="form-grid" x-show="staffed">
+          <label class="field" x-show="regie"><span class="field-label">Budget</span>
+            <select name="budget_mode">{% for k, v in modes.items() if k != "total" %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+          <label class="field"><span class="field-label">Jours</span><input name="budget_days" inputmode="decimal" placeholder="ex. 20"></label>
+          <label class="field"><span class="field-label">TJM (€ HT)</span><input name="daily_rate" inputmode="decimal" placeholder="ex. 850"></label>
+        </div>
+        <button class="btn btn-primary" type="submit">Créer la mission</button>
+      </form>
+    </section>
+    <section class="panel stack-m" aria-labelledby="client-title">
+      <h2 id="client-title">Nouveau client</h2>
+      <form class="form-grid" hx-post="/clients">
+        <label class="field"><span class="field-label">Nom</span><input name="name" required maxlength="80"></label>
+        <label class="field"><span class="field-label">Trigramme</span><input name="trigram" required maxlength="3" autocapitalize="characters"></label>
+        <button class="btn" type="submit">Ajouter le client</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block help_title %}Les missions{% endblock %}
+{% block help %}
+<li>Forfait : un nombre de jours au total. Régie : un nombre de jours par semaine ou par mois.</li>
+<li>Interne, avant-vente et formation ne sont pas staffées : pas de budget.</li>
+<li>Ouvre une mission pour y affecter des consultants et suivre ses jours.</li>
+{% endblock %}
