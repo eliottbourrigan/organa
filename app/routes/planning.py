@@ -117,14 +117,14 @@ def _blocks(halfdays: list[tuple[dict, dict]], zone) -> list[dict]:
 
 
 def _presence(items: list[tuple[str | None, bool]]) -> list[dict]:
-    """Blocs de la ligne Présence : demi-journées successives au même lieu fusionnées ; libellé dès 3 cases."""
+    """Blocs de la ligne Présence : demi-journées successives au même lieu fusionnées ; libellé dès 2 cases."""
     out, i = [], 0
     while i < len(items):
         icon, off = items[i]
         j = i + 1
         while icon and j < len(items) and items[j] == (icon, off):
             j += 1
-        label = planning.PRESENCES[icon] if icon and j - i > 2 else ""
+        label = planning.PRESENCES[icon] if icon and j - i > 1 else ""
         out.append({"col": i + 1, "span": j - i, "icon": icon, "label": label, "off": off,
                     "am_end": (j - 1) % 2 == 0, "last": j == len(items), "row": "presence"})  # fmt: skip
         i = j
