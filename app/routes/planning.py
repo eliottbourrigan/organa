@@ -116,7 +116,29 @@ def _blocks(halfdays: list[tuple[dict, dict]], zone) -> list[dict]:
     return out
 
 
-def _context(conn, user, consultant_id: int | None, semaine: str | None) -> dict:
+def _presence(items: list[tuple[str | None, bool]]) -> list[dict]:
+    """Blocs de la ligne Présence : demi-journées successives au même lieu fusionnées ; libellé dès 3 cases."""
+    out, i = [], 0
+    while i < len(items):
+        icon, off = items[i]
+        j = i + 1
+        while icon and j < len(items) and items[j] == (icon, off):
+            j += 1
+        label = planning.PRESENCES[icon] if icon and j - i > 2 else ""
+        out.append({"col": i + 1, "span": j - i, "icon": icon, "label": label, "off": off,
+                    "am_end": (j - 1) % 2 == 0, "last": j == len(items), "row": "presence"})  # fmt: skip
+        i = j
+    return out
+
+
+def _mark_new(blocks: list[dict], row: str, indexes: set[int]) -> None:
+    """Marque les blocs que l'utilisateur vient de remplir : ils apparaissent avec une courte animation."""
+    rows = {row, "both"} if row in ("work", "staffing") else {row}
+    for b in blocks:
+        b["new"] = b["row"] in rows and not indexes.isdisjoint(range(b["col"] - 1, b["col"] - 1 + b["span"]))
+
+
+def _context(conn, user, consultant_id: int | None, semaine: str | None, changed=("", "")) -> dict:
     target = people.require_manage(conn, user, consultant_id or user["id"])
     start = dates.parse_monday(semaine)
     end = start + timedelta(days=4)
@@ -130,7 +152,7 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None) -> dict
     for d in dates.week_days(start):
         holiday = not dates.is_workday(d)
         days.append({"date": d, "label": dates.JOURS_COURTS[d.weekday()], "today": d == today, "holiday": holiday})
-    halfdays, buttons, presence = [], [], []
+    halfdays, buttons, presence, ids = [], [], [], []
     for d in days:
         for p in dates.PERIODS:
             c = cells.get((d["date"].isoformat(), p))
@@ -138,16 +160,20 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None) -> dict
             halfdays.append((work, staff))
             i = len(halfdays)
             when = f"{d['label']} {d['date'].day} {PERIOD_LABELS[p]}"
+            cell_id = f"{d['date'].isoformat()}:{p}"
+            ids.append(cell_id)
             pres = c["presence"] if c and not d["holiday"] else None
-            presence.append({"col": i, "icon": pres, "am_end": p == "AM", "last": i == 10, "off": d["holiday"]})
+            presence.append((pres, d["holiday"]))
             titles = (work["title"], staff["title"], planning.PRESENCES.get(pres, ""))
             for (key, label), title in zip(ROWS, titles, strict=True):
                 aria = f"{when}, {label}" + (f" : {title}" if title else "")
-                cell_id = f"{d['date'].isoformat()}:{p}"
                 buttons.append(
                     {"row": key, "col": i, "index": i - 1, "id": cell_id, "disabled": d["holiday"], "aria": aria}
                 )
     zone = _regions(halfdays)
+    blocks, presence = _blocks(halfdays, zone), _presence(presence)
+    picked = set(changed[1].split(","))
+    _mark_new(blocks + presence, changed[0], {k for k, cell_id in enumerate(ids) if cell_id in picked})
     return {
         "target": target,
         "team": people.manageable(conn, user),
@@ -160,7 +186,7 @@ def _context(conn, user, consultant_id: int | None, semaine: str | None) -> dict
         "this_week": dates.monday(today),
         "days": days,
         "rows": ROWS,
-        "blocks": _blocks(halfdays, zone),
+        "blocks": blocks,
         "outlines": _outlines(halfdays, zone),
         "presence": presence,
         "buttons": buttons,
@@ -212,7 +238,7 @@ def set_cells(
     if n := result["unstaffed"]:
         s = "s" if n > 1 else ""
         trigger["toast"] = f"{n} demi-journée{s} non staffée{s} : limite atteinte."
-    ctx = _context(conn, user, consultant_id, semaine)
+    ctx = _context(conn, user, consultant_id, semaine, changed=(row, cells))
     return render(request, "partials/_planning.html", headers={"HX-Trigger": json.dumps(trigger)}, user=user, **ctx)
 
 

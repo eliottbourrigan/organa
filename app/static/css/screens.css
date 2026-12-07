@@ -95,6 +95,11 @@
     background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 6px);
   }
   .block.is-hatched:not(.has-value) { --tone-fg: var(--color-mute); }
+  .block-presence p { display: flex; gap: var(--space-1); align-items: center; font-weight: 400; color: var(--color-ink); }
+  .block-presence svg { flex: none; }
+  /* ce qu'on vient de remplir se déploie depuis la gauche */
+  .block.is-new { animation: fill-in 260ms cubic-bezier(.2, .8, .3, 1); }
+  @keyframes fill-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
   .cell { position: relative; z-index: 2; border: 0; background: none; cursor: pointer; touch-action: none; }
   .cell:disabled { cursor: default; }
   .cell:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--color-ink); }

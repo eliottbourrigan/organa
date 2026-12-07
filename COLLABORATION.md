@@ -17,6 +17,13 @@ Format d'une entrée :
 
 <!-- entrées -->
 
+## 2026-12-07 — Présence fusionnée, animation au remplissage (Claude, pour Eliott)
+
+- Planning : les demi-journées successives au même lieu forment un seul rectangle gris clair ; libellé à côté de
+  l'icône dès 3 demi-journées (`_presence`). Après un choix dans le menu, les blocs remplis se déploient depuis
+  la gauche (260 ms) : le serveur les marque `is-new` à partir des cases envoyées (`_mark_new`), aucun état
+  côté navigateur.
+
 ## 2026-12-07 — Sélection en un seul cadre (Claude, pour Eliott)
 
 - Planning : la sélection est un seul cadre qui englobe la plage et glisse vers sa nouvelle taille (140 ms,

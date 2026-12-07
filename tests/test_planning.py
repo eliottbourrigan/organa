@@ -144,3 +144,14 @@ def test_contour_d_un_seul_tenant():
     assert sides[("work", 5)] == "ol-t ol-b"  # mercredi matin : le contour passe sous le réalisé
     assert sides[("staffing", 4)] == "ol-b ol-r"  # mardi après-midi : il remonte
     assert sides[("work", 1)] == "ol-t ol-l"
+
+
+def test_presence_fusionnee():
+    from app.routes.planning import _mark_new, _presence
+
+    items = [("office", False)] * 3 + [("remote", False)] * 2 + [(None, False)] * 3 + [(None, True)] * 2
+    blocks = _presence(items)
+    assert [(b["col"], b["span"], b["label"]) for b in blocks[:2]] == [(1, 3, "Bureau"), (4, 2, "")]
+    assert len(blocks) == 7  # les cases vides et fériées restent séparées
+    _mark_new(blocks, "presence", {4})
+    assert [b["new"] for b in blocks[:3]] == [False, True, False]
