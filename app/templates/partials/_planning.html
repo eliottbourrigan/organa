@@ -19,7 +19,7 @@
   </ul>
 
   {# Couche affichée (blocs fusionnés), puis une case transparente par demi-journée et par ligne pour sélectionner. #}
-  <div class="week" role="group" aria-label="Semaine du {{ week_label }}">
+  <div class="week" role="group" aria-label="Semaine du {{ week_label }}" x-ref="week" x-on:resize.window="paint">
     {% for d in days %}
     <div class="day-head r-head c-{{ loop.index0 * 2 + 1 }} w-2{% if d.today %} is-today{% endif %}{% if d.holiday %} is-off{% endif %}"><span class="muted">{{ d.label }}</span> <span class="tabular">{{ d.date.day }}</span></div>
     {% endfor %}
@@ -36,6 +36,7 @@
             {% if c.disabled %}disabled{% endif %} aria-label="{{ c.aria }}"
             x-on:pointerdown="press" x-on:pointerenter="extend" x-on:keydown.enter.prevent="key" x-on:keydown.space.prevent="key"></button>
     {% endfor %}
+    <div class="selection" x-ref="selection" hidden aria-hidden="true"></div>
   </div>
 
   <div class="cell-menu" x-ref="menu" x-show="open" x-cloak role="menu" aria-label="Choisir une valeur" x-on:click.outside="cancel">

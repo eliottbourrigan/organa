@@ -17,6 +17,13 @@ Format d'une entrée :
 
 <!-- entrées -->
 
+## 2026-12-07 — Sélection en un seul cadre (Claude, pour Eliott)
+
+- Planning : la sélection est un seul cadre qui englobe la plage et glisse vers sa nouvelle taille (140 ms,
+  courbe avec léger dépassement ; coupé si mouvement réduit). Calculé en JS depuis la position des cases ;
+  les cases sélectionnées portent `aria-pressed`. La ligne Réalisé est 50 % plus haute que les deux autres.
+- Décision (Eliott) : on travaille désormais directement sur `main`.
+
 ## 2026-12-07 — Contours de compte, jauges en jours, police mono (Claude, pour Eliott)
 
 - Planning : le trigramme du client s'affiche au-dessus du nom de la mission. Les demi-journées d'un même compte

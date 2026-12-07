@@ -20,9 +20,28 @@ document.addEventListener("alpine:init", () => {
       const [a, b] = [Math.min(this.anchor, this.end), Math.max(this.anchor, this.end)];
       return this.rowCells().filter((c) => !c.disabled && +c.dataset.index >= a && +c.dataset.index <= b);
     },
+    // Un seul cadre autour de la sélection ; il glisse d'une case à l'autre (transition CSS).
     paint() {
-      this.$root.querySelectorAll(".cell.is-selected").forEach((c) => c.classList.remove("is-selected"));
-      if (this.row !== null) this.selected().forEach((c) => c.classList.add("is-selected"));
+      const frame = this.$refs.selection;
+      const cells = this.row === null ? [] : this.selected();
+      cells.forEach((c) => c.setAttribute("aria-pressed", "true"));
+      this.rowCells().filter((c) => !cells.includes(c)).forEach((c) => c.removeAttribute("aria-pressed"));
+      if (!cells.length) {
+        frame.hidden = true;
+        frame.classList.remove("is-live");
+        return;
+      }
+      const grid = this.$refs.week.getBoundingClientRect();
+      const first = cells[0].getBoundingClientRect();
+      const last = cells[cells.length - 1].getBoundingClientRect();
+      frame.style.transform = `translate(${first.left - grid.left}px, ${first.top - grid.top}px)`;
+      frame.style.width = `${last.right - first.left}px`;
+      frame.style.height = `${first.height}px`;
+      if (frame.hidden) {
+        frame.hidden = false; // première case : apparaît en place, sans glisser depuis l'ancienne position
+        frame.getBoundingClientRect();
+        frame.classList.add("is-live");
+      }
     },
     start(cell, extend) {
       if (extend && this.row === cell.dataset.row && this.anchor !== null) {
