@@ -1,0 +1,15 @@
+<ul id="news" class="list">
+  {% for n in news %}
+  <li>
+    <div class="grow stack-s">
+      <p class="news-text">{{ n.text }}</p>
+      <p class="small muted">{{ n.created_at|date_fr }}{% if n.trigram %}, {{ n.first_name }} {{ n.last_name }}{% endif %}</p>
+    </div>
+    {% if user.is_leader %}
+    <button class="btn btn-quiet small" type="button" hx-post="/actualites/{{ n.id }}/supprimer" hx-confirm="Supprimer cette actualité ?" hx-target="#news" hx-swap="outerHTML">Supprimer</button>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="empty">Aucune actualité pour l'instant.{% if user.is_leader %} Publie la première.{% endif %}</li>
+  {% endfor %}
+</ul>

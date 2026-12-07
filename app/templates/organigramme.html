@@ -1,0 +1,29 @@
+{% extends "shell.html" %}
+{% from "macros.html" import avatar %}
+{% block title %}Organigramme — Organa{% endblock %}
+{% block content %}
+{% macro branch(nodes) -%}
+<ul class="org-level">
+  {% for node in nodes %}{% set p = node.person %}
+  <li class="org-node{% if p.id == user.id %} is-me{% endif %}">
+    {% set inner %}{{ avatar(p) }}<span class="org-name">{{ p.first_name }} {{ p.last_name }}</span>{% if p.is_leader %}<span class="org-role small muted">Leader</span>{% endif %}{% if p.id == user.id %}<span class="tag tag-me">MOI</span>{% endif %}{% endset %}
+    {% if p.id in managed %}<a class="org-card" href="/planning?c={{ p.id }}" aria-label="Planning de {{ p.first_name }} {{ p.last_name }}">{{ inner }}</a>
+    {% else %}<div class="org-card">{{ inner }}</div>{% endif %}
+    {% if node.team %}{{ branch(node.team) }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+<div class="screen-head">
+  <h1>Organigramme</h1>
+</div>
+<div class="panel org">
+  <p class="org-root"><span class="org-dot" aria-hidden="true"></span><span class="strong">IODA</span></p>
+  {{ branch(tree) }}
+</div>
+{% endblock %}
+{% block help_title %}L'organigramme{% endblock %}
+{% block help %}
+<li>Chaque consultant est rattaché à son manager, en partant d'IODA.</li>
+<li>Clique sur toi ou une personne de ton équipe pour ouvrir son planning.</li>
+{% endblock %}

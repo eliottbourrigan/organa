@@ -1,0 +1,35 @@
+<div id="leia" x-data="leia" x-on:leia-open.window="show" x-on:keydown.escape.window="hide">
+  <div class="leia-veil" x-show="open" x-cloak x-transition.opacity x-on:click="hide"></div>
+  <aside class="leia" x-show="open" x-cloak x-transition:enter="leia-enter" x-transition:enter-start="leia-out" x-transition:leave="leia-enter" x-transition:leave-end="leia-out" role="dialog" aria-modal="true" aria-labelledby="leia-title">
+    <header class="leia-head">
+      <h2 id="leia-title">Leia</h2>
+      <button class="btn btn-quiet btn-icon" type="button" aria-label="Fermer Leia" x-on:click="hide">✕</button>
+    </header>
+    <div class="leia-log" x-ref="log" aria-live="polite">
+      <div class="leia-empty" x-show="empty">
+        <p>Que veux-tu faire ?</p>
+        <ul class="small muted">
+          <li>« Mets-moi en télétravail jeudi et vendredi »</li>
+          <li>« Combien de jours reste-t-il sur la TMA ? »</li>
+          <li>« Qui est dans l'équipe de mon manager ? »</li>
+        </ul>
+      </div>
+      <template x-for="m in visible" x-bind:key="m.key">
+        <p x-bind:class="m.cls" x-text="m.text"></p>
+      </template>
+      <p class="leia-msg is-busy" x-show="busy" x-cloak><span class="spinner" aria-hidden="true"></span> Leia réfléchit</p>
+      <div class="leia-confirm" x-show="pending" x-cloak>
+        <p x-text="pendingText"></p>
+        <div class="cluster">
+          <button class="btn btn-primary" type="button" x-on:click="confirm">Confirmer</button>
+          <button class="btn" type="button" x-on:click="refuse">Annuler</button>
+        </div>
+      </div>
+    </div>
+    <form class="leia-form" x-on:submit.prevent="send">
+      <label class="visually-hidden" for="leia-input">Message pour Leia</label>
+      <textarea id="leia-input" x-ref="input" x-model="draft" x-on:keydown="keydown" rows="2" placeholder="Écris à Leia"></textarea>
+      <button class="btn btn-primary" type="submit" x-bind:disabled="busy">Envoyer</button>
+    </form>
+  </aside>
+</div>

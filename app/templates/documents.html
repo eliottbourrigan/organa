@@ -1,0 +1,38 @@
+{% extends "shell.html" %}
+{% block title %}Documents — Organa{% endblock %}
+{% block content %}
+<div class="screen-head">
+  <h1>Documents</h1>
+</div>
+<div class="split">
+  <section class="panel" aria-labelledby="inv-title">
+    <h2 id="inv-title">Factures</h2>
+    <ul class="list">
+      {% for i in invoices %}
+      <li>
+        <span class="mono small">{{ i.number }}</span>
+        <a class="grow" href="/documents/factures/{{ i.id }}">{{ i.client_trigram }} — {{ i.mission_name }}, {{ i.period_start|short_date }} – {{ i.period_end|short_date }}</a>
+        <span class="small tabular">{{ i.amount_cents|euros }} HT</span>
+      </li>
+      {% else %}
+      <li class="empty">Aucune facture. Choisis une mission et un mois pour créer la première.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="panel stack-m" aria-labelledby="new-inv-title">
+    <h2 id="new-inv-title">Nouvelle facture</h2>
+    <form class="stack-m" hx-post="/documents/factures">
+      <label class="field"><span class="field-label">Mission</span>
+        <select name="mission_id" required>{% for m in missions %}<option value="{{ m.id }}">{{ m.client_trigram }} — {{ m.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span class="field-label">Mois</span><input name="month" type="month" value="{{ default_month }}" required></label>
+      <p class="small muted">Jours staffés du mois × TJM de la mission. Le mois facturé ne peut plus être modifié dans les plannings.</p>
+      <button class="btn btn-primary" type="submit">Créer la facture</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block help_title %}Les documents{% endblock %}
+{% block help %}
+<li>Une facture reprend les jours staffés d'une mission sur un mois, multipliés par son TJM.</li>
+<li>Ouvre-la puis imprime-la depuis le navigateur pour obtenir un PDF.</li>
+{% endblock %}

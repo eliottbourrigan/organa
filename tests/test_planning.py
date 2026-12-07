@@ -1,0 +1,114 @@
+"""Règles du planning : staffing déduit du travail sous contraintes, congés, droits, verrou de facturation."""
+
+from datetime import date
+
+import pytest
+
+from app import dates, invoices, leaves, people, planning
+
+WEEK = "2026-12-07:AM,2026-12-07:PM,2026-12-08:AM,2026-12-08:PM,2026-12-09:AM,2026-12-09:PM"
+FOUR = ",".join(WEEK.split(",")[:4])
+
+
+def cell(conn, cid, day, period="AM"):
+    return conn.execute(
+        "SELECT * FROM halfday WHERE consultant_id = ? AND day = ? AND period = ?", (cid, day, period)
+    ).fetchone()
+
+
+def test_paques_et_feries():
+    assert dates.easter(2026) == date(2026, 4, 5)
+    assert date(2026, 4, 6) in dates.holidays(2026)  # lundi de Pâques
+    assert not dates.is_workday(date(2026, 12, 25))
+    assert not dates.is_workday(date(2026, 12, 12))  # samedi
+    assert dates.is_workday(date(2026, 12, 7))
+
+
+def test_trigramme_et_doublon(conn):
+    assert people.trigram_for("John", "Doe") == "JDO"
+    assert people.trigram_for("Élise", "Ô") == "EOX"
+    a = people.create(conn, "Jean", "Dupont")
+    b = people.create(conn, "Julie", "Dupuis")
+    assert people.get(conn, a)["trigram"] == "JDU" and people.get(conn, b)["trigram"] == "JDP"
+
+
+def test_staffing_suit_le_travail_jusqu_a_la_limite(conn, org):
+    con = people.get(conn, org["CON"])
+    result = planning.apply(conn, con, con["id"], "work", WEEK, f"m:{org['staffed']}")
+    # max 2 j par semaine pour CON : 4 demi-journées staffées, 2 hachurées
+    assert result == {"cells": 6, "unstaffed": 2}
+    assert cell(conn, con["id"], "2026-12-08", "PM")["staffing_mission_id"] == org["staffed"]
+    assert cell(conn, con["id"], "2026-12-09", "AM")["staffing_mission_id"] is None
+    assert cell(conn, con["id"], "2026-12-09", "AM")["work_mission_id"] == org["staffed"]
+
+
+def test_budget_de_la_mission_par_semaine(conn, org):
+    leader = people.get(conn, org["LEA"])
+    people_ = [org["CON"], org["MAN"]]
+    from app import missions
+
+    missions.assign(conn, leader, org["staffed"], org["MAN"])  # sans limite propre
+    for cid in people_:
+        planning.apply(conn, leader, cid, "work", WEEK, f"m:{org['staffed']}")
+    staffed = conn.execute("SELECT COUNT(*) FROM halfday WHERE staffing_mission_id = ?", (org["staffed"],)).fetchone()[
+        0
+    ]
+    assert staffed == 6  # budget 3 j par semaine pour toute la mission
+
+
+def test_staffing_explicite_refuse_au_dela(conn, org):
+    con = people.get(conn, org["CON"])
+    planning.apply(conn, con, con["id"], "work", WEEK, f"m:{org['internal']}")
+    planning.apply(conn, con, con["id"], "staffing", FOUR, f"m:{org['staffed']}")  # 4 demi-journées : ok
+    with pytest.raises(people.Forbidden, match="max par semaine"):
+        planning.apply(conn, con, con["id"], "staffing", "2026-12-09:AM", f"m:{org['staffed']}")
+
+
+def test_mission_non_affectee_refusee(conn, org):
+    out = people.get(conn, org["OUT"])
+    with pytest.raises(people.Forbidden):
+        planning.apply(conn, out, out["id"], "work", "2026-12-07:AM", f"m:{org['staffed']}")
+
+
+def test_droits_du_manager(conn, org):
+    leader, man, con, out = (people.get(conn, org[k]) for k in ("LEA", "MAN", "CON", "OUT"))
+    assert people.can_manage(conn, leader, con["id"])  # les consultants de ses consultants
+    assert people.can_manage(conn, man, con["id"])
+    assert not people.can_manage(conn, con, man["id"])
+    with pytest.raises(people.Forbidden):
+        planning.apply(conn, out, con["id"], "presence", "2026-12-07:AM", "remote")
+
+
+def test_conges_demandes_puis_valides(conn, org):
+    leader, con = people.get(conn, org["LEA"]), people.get(conn, org["CON"])
+    leaves.set_balances(conn, leader, con["id"], {"CP_N": 1, "CP_N1": 0, "RTT": 0})
+    planning.apply(conn, con, con["id"], "work", "2026-12-10:AM,2026-12-10:PM", "l:CP_N")
+    assert leaves.available(conn, con["id"], "CP_N") == 0
+    with pytest.raises(people.Forbidden, match="Solde insuffisant"):
+        planning.apply(conn, con, con["id"], "work", "2026-12-11:AM", "l:CP_N")
+    [p] = leaves.pending(conn)
+    assert p["days"] == 1
+    with pytest.raises(people.Forbidden):
+        leaves.decide(conn, con, con["id"], p["start"], p["end"], True)  # seuls les leaders valident
+    assert leaves.decide(conn, leader, con["id"], p["start"], p["end"], True) == 2
+    assert cell(conn, con["id"], "2026-12-10")["leave_status"] == "validated"
+    planning.apply(conn, con, con["id"], "work", "2026-12-11:AM", "l:MAL")  # maladie : sans solde ni validation
+    assert cell(conn, con["id"], "2026-12-11")["leave_status"] == "validated"
+
+
+def test_ferie_ignore_et_selection_vide_refusee(conn, org):
+    con = people.get(conn, org["CON"])
+    with pytest.raises(people.Forbidden):
+        planning.apply(conn, con, con["id"], "presence", "2026-12-25:AM", "remote")
+
+
+def test_facture_et_verrou(conn, org):
+    leader, con = people.get(conn, org["LEA"]), people.get(conn, org["CON"])
+    planning.apply(conn, con, con["id"], "work", FOUR, f"m:{org['staffed']}")
+    invoice_id = invoices.create(conn, leader, org["staffed"], "2026-12")
+    inv = invoices.get(conn, invoice_id)
+    assert inv["number"] == "FA-2026-001" and inv["days"] == 2 and inv["amount_cents"] == 140000
+    with pytest.raises(people.Forbidden, match="déjà facturé"):
+        planning.apply(conn, con, con["id"], "work", "2026-12-07:AM", "")
+    with pytest.raises(people.Forbidden, match="déjà facturé"):
+        invoices.create(conn, leader, org["staffed"], "2026-12")

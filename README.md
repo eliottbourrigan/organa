@@ -1,8 +1,6 @@
-# __titre__
+# Organa
 
-> Modèle non initialisé : `python3 scripts/init_project.py <nom> --titre "…"` (STACK.md §17).
-
-`https://__domaine__` · FastAPI + HTMX + Alpine + SQLite, sans build, mis en ligne par `git push`.
+`https://organa.ebgn.fr` · FastAPI + HTMX + Alpine + SQLite, sans build, mis en ligne par `git push`.
 
 ## Lancer en local
 
@@ -17,6 +15,23 @@ uv run dev    # http://localhost:8000, rechargement auto
 ```
 
 La base SQLite est dans `data/`, créé au premier lancement : le supprimer repart de zéro.
+
+```
+uv run organa seed                                   # démo : 30 consultants, 3 clients, 4 missions
+uv run organa consultant Jeanne Dupont --manager CMA  # [--leader] crée un compte
+uv run organa reset JDU                              # efface un mot de passe
+```
+
+Connexion : trigramme (leaders de la démo : CMA, HBE, SLA), puis mot de passe choisi à la première connexion.
+
+Leia (Azure OpenAI) : variables d'environnement, sans elles Leia répond qu'elle n'est pas disponible.
+
+```
+export ORGANA_AZURE_OPENAI_ENDPOINT=https://<ressource>.openai.azure.com
+export ORGANA_AZURE_OPENAI_API_KEY=...
+export ORGANA_AZURE_OPENAI_DEPLOYMENT=<nom du deployment>
+# ORGANA_AZURE_OPENAI_API_VERSION=2025-01-01-preview (défaut)
+```
 
 | Commande | Effet |
 |---|---|
@@ -39,4 +54,6 @@ Lire dans cet ordre :
 | [CLAUDE.md](CLAUDE.md) | les consignes de Claude |
 
 Le code : `app/main.py` (application, en-têtes, santé), `app/routes/` (les pages et fragments HTMX),
-`app/db.py` (SQLite, migrations), `app/templates/`, `app/static/`, `tests/`.
+`app/db.py` (SQLite, schéma), les règles métier dans `app/people.py` (droits, hiérarchie), `app/planning.py`
+(demi-journées, contraintes de staffing), `app/leaves.py`, `app/missions.py`, `app/invoices.py`, `app/news.py`,
+Leia dans `app/leia.py` (boucle Azure) et `app/leia_tools.py` (outils), `app/templates/`, `app/static/`, `tests/`.

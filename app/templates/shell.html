@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import avatar %}
+{% set tabs = [("accueil", "/", "Accueil"), ("planning", "/planning", "Planning"), ("organigramme", "/organigramme", "Organigramme")] %}
+{% if user.is_leader %}{% set tabs = tabs + [("missions", "/missions", "Missions"), ("documents", "/documents", "Documents")] %}{% endif %}
+{% block body %}
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-name">Organa</span><span class="brand-company">IODA</span></a>
+  <nav class="tabs" aria-label="Onglets">
+    {% for key, href, label in tabs %}
+    <a href="{{ href }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="topbar-actions">
+    <button class="btn btn-leia btn-icon" type="button" aria-label="Ouvrir Leia" x-data="leiaButton" x-on:click="open">
+      <svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><circle cx="3.5" cy="6" r="3.5" fill="currentColor"/><circle cx="11" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18.5" cy="6" r="3.5" fill="currentColor"/></svg>
+    </button>
+    <details class="account">
+      <summary aria-label="Mon compte">{{ avatar(user) }}</summary>
+      <div class="account-menu">
+        <p class="small">{{ user.first_name }} {{ user.last_name }}</p>
+        <form method="post" action="/deconnexion"><button class="btn btn-quiet" type="submit">Se déconnecter</button></form>
+      </div>
+    </details>
+  </div>
+</header>
+<main class="page" id="main">
+  {% block content %}{% endblock %}
+</main>
+{% include "partials/_leia.html" %}
+{% if show_help and self.help_title() %}
+<dialog class="help" x-data="help" data-tab="{{ tab }}" aria-labelledby="help-title">
+  <div class="stack-m">
+    <h2 id="help-title">{% block help_title %}{% endblock %}</h2>
+    <ul class="small">{% block help %}{% endblock %}</ul>
+    <button class="btn btn-primary" type="button" x-on:click="close">Compris</button>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

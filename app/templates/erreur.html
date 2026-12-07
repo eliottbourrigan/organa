@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ "Introuvable" if code == 404 else "Erreur" }} — {{ config.TITLE }}{% endblock %}
+{% block title %}{{ "Introuvable" if code == 404 else "Erreur" }} — Organa{% endblock %}
 {% block body %}
 <main class="page center stack-s">
-  <p class="muted tabular">{{ code }}</p>
-  <h1>{{ "Rien ici." if code == 404 else "Une erreur est survenue." }}</h1>
+  <p class="muted mono">{{ code }}</p>
+  <h1>{% if message %}{{ message }}{% elif code == 404 %}Rien ici.{% else %}Une erreur est survenue.{% endif %}</h1>
   <p><a href="/">Retour à l'accueil</a></p>
 </main>
 {% endblock %}
