@@ -2,8 +2,8 @@
 
 Flux d'un tour :
   page → POST /api/leia {messages} → Azure (messages + outils) → appels d'outils ?
-    lecture   → exécutée ici avec les droits de l'utilisateur → résultat renvoyé à Azure → …
-    écriture  → arrêt : la page affiche une confirmation → POST /api/leia/confirmer → exécutée → Azure → …
+    → exécutés ici avec les droits de l'utilisateur (sans confirmation) → résultats renvoyés à Azure → …
+    → réponse texte → page
 L'historique n'est pas stocké : la page le renvoie à chaque tour. Seule la partie « system » est ajoutée ici.
 """
 
@@ -32,8 +32,8 @@ def _system(user) -> dict:
             f"{', leader' if user['is_leader'] else ''}). Nous sommes le {dates.today().isoformat()}. "
             "Réponds en français, en tutoyant, en peu de mots, sans markdown. Utilise les outils pour lire les "
             "données, ne devine jamais un chiffre. Les dates sont au format AAAA-MM-JJ, les demi-journées AM "
-            "(matin) et PM (après-midi). Pour une écriture, appelle directement l'outil : l'application demande "
-            "elle-même la confirmation à l'utilisateur. Si un outil refuse, explique le refus simplement."
+            "(matin) et PM (après-midi). Quand on te demande une modification, fais-la directement avec l'outil, "
+            "puis dis ce que tu as fait. Si un outil refuse, explique le refus simplement."
         ),
     }
 
@@ -76,24 +76,6 @@ def clean(messages) -> list[dict]:
     return out
 
 
-def _unanswered(messages: list[dict]) -> list[dict]:
-    """Appels d'outils du dernier message de l'assistant qui n'ont pas encore de réponse."""
-    answered = {m.get("tool_call_id") for m in messages if m["role"] == "tool"}
-    for m in reversed(messages):
-        if m["role"] == "assistant":
-            return [c for c in m.get("tool_calls") or [] if c["id"] not in answered]
-    return []
-
-
-def close_stale(messages: list[dict]) -> None:
-    """Nouveau message alors qu'une écriture attendait : elle est annulée (réponse insérée avant ce message)."""
-    if messages and messages[-1]["role"] == "user":
-        last = messages.pop()
-        for c in _unanswered(messages):
-            _answer(messages, c, leia_tools.result_json({"refus": "L'utilisateur a annulé."}))
-        messages.append(last)
-
-
 def _execute(conn, user, call: dict) -> tuple[str, bool]:
     """Exécute un appel ; renvoie (résultat JSON, écriture faite). Un refus devient un résultat lisible par Leia."""
     name = call["function"]["name"]
@@ -108,39 +90,17 @@ def _execute(conn, user, call: dict) -> tuple[str, bool]:
         return leia_tools.result_json({"refus": "Arguments invalides."}), False
 
 
-def _answer(messages, call, content: str) -> None:
-    messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
-
-
-def step(conn, user, messages: list[dict], decision: bool | None = None) -> dict:
-    """Fait avancer la conversation jusqu'à une réponse texte ou une écriture à confirmer.
-
-    decision : True/False quand l'utilisateur confirme ou refuse les écritures en attente.
-    """
+def step(conn, user, messages: list[dict]) -> dict:
+    """Fait avancer la conversation jusqu'à une réponse texte, en exécutant les outils demandés par le modèle."""
     wrote = False
     for _ in range(MAX_STEPS):
-        calls = _unanswered(messages)
-        writes = [c for c in calls if c["function"]["name"] in leia_tools.WRITES]
-        if writes and decision is None:
-            for c in calls:  # les lectures du même tour sont faites tout de suite
-                if c not in writes:
-                    _answer(messages, c, _execute(conn, user, c)[0])
-            pending = [
-                leia_tools.summary(c["function"]["name"], json.loads(c["function"].get("arguments") or "{}"))
-                for c in writes
-            ]
-            return {"messages": messages, "pending": {"summary": " ; ".join(pending)}, "wrote": wrote}
-        for c in calls:
-            if c in writes and decision is False:
-                _answer(messages, c, leia_tools.result_json({"refus": "L'utilisateur a annulé."}))
-                continue
-            content, did_write = _execute(conn, user, c)
-            wrote = wrote or did_write
-            _answer(messages, c, content)
-        decision = None
         reply = complete([_system(user), *messages])
         messages.append(reply)
         if not reply.get("tool_calls"):
-            return {"messages": messages, "pending": None, "wrote": wrote}
+            return {"messages": messages, "wrote": wrote}
+        for call in reply["tool_calls"]:
+            content, did_write = _execute(conn, user, call)
+            wrote = wrote or did_write
+            messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
     messages.append({"role": "assistant", "content": "Je n'y arrive pas en une fois : peux-tu préciser ?"})
-    return {"messages": messages, "pending": None, "wrote": wrote}
+    return {"messages": messages, "wrote": wrote}

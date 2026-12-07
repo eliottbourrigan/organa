@@ -1,4 +1,4 @@
-{% from "macros.html" import avatar %}
+{% from "macros.html" import avatar, segs %}
 <div id="repartition" class="split">
   <section class="panel stack-m" aria-labelledby="rep-title">
     <h2 id="rep-title">Répartition</h2>
@@ -10,23 +10,16 @@
       {% else %}<div><dt>Alloué</dt><dd class="tabular">{{ b.allocated|days }} / {{ b.budget|days }} j</dd></div>
       <div><dt>Non attribué</dt><dd class="tabular">{{ b.unallocated|days }} j</dd></div>{% endif %}
     </dl>
-    <p class="legend small muted"><span class="swatch tone-{{ mission.tone }}"></span>consommé <span class="swatch is-planned tone-{{ mission.tone }}"></span>prévu <span class="swatch is-free"></span>restant alloué</p>
+    <p class="legend small muted tone-{{ mission.tone }}"><span class="swatch is-used"></span>consommé <span class="swatch is-planned"></span>prévu <span class="swatch"></span>restant alloué</p>
     {% endif %}
     <ul class="list">
       {% for r in b.rows %}
-      {% set total = [r.days_total or 0, r.consumed + r.planned, 0.5]|max %}
       <li class="rep-row tone-{{ mission.tone }}">
         {{ avatar(r) }}
         <div class="grow stack-s">
           <p class="small">{{ r.first_name }} {{ r.last_name }}
             <span class="muted tabular">{{ (r.consumed + r.planned)|days }}{% if r.days_total %} / {{ r.days_total|days }}{% endif %} j{% if r.max_per_week %}, max {{ r.max_per_week|days }} j/sem.{% endif %}{% if r.max_per_month %}, max {{ r.max_per_month|days }} j/mois{% endif %}</span></p>
-          {% if staffed %}
-          <svg class="gauge" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="{{ r.consumed|days }} jours consommés, {{ r.planned|days }} prévus">
-            <rect class="gauge-track" width="100" height="6"/>
-            <rect class="gauge-fill" width="{{ (r.consumed / total * 100)|round(1) }}" height="6"/>
-            <rect class="gauge-planned" x="{{ (r.consumed / total * 100)|round(1) }}" width="{{ (r.planned / total * 100)|round(1) }}" height="6"/>
-          </svg>
-          {% endif %}
+          {% if staffed %}{{ segs(r.days_total, [(r.consumed, "is-used"), (r.planned, "is-planned")]) }}{% endif %}
         </div>
         <button class="btn btn-quiet small" type="button" hx-post="/missions/{{ mission.id }}/affectations/{{ r.id }}/retirer" hx-confirm="Retirer {{ r.first_name }} de la mission ? Ses jours déjà saisis restent." hx-target="#repartition" hx-swap="outerHTML">Retirer</button>
       </li>

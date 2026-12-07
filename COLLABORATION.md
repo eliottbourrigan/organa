@@ -17,6 +17,37 @@ Format d'une entrée :
 
 <!-- entrées -->
 
+## 2026-12-07 — Contours de compte, jauges en jours, police mono (Claude, pour Eliott)
+
+- Planning : le trigramme du client s'affiche au-dessus du nom de la mission. Les demi-journées d'un même compte
+  (réalisé ou staffé, lignes 1 et 2) qui se touchent forment une zone ; un seul contour fin entoure toute la zone
+  et passe au-dessus des trous (ex. staffé partout sauf mercredi : le mercredi non staffé reste dans le contour).
+  Calcul côté serveur (`_regions`, `_outlines` dans routes/planning.py), un trait par côté de case en bordure.
+- Jauges : chaque jour est un rectangle plat arrondi, coupé en deux demi-journées (`segments()` dans web.py,
+  macro `segs`). Au-delà de la limite, les jours passent en rouge.
+- Décision : DM Mono (300 et 400, SIL OFL, via vendor.toml) remplace Geist Mono, jugée peu élégante ; graisse
+  300 par défaut pour trigrammes et codes.
+- Question toujours ouverte : sélecteur de date maison ou natif (la police du calendrier natif ne se règle pas).
+
+## 2026-12-07 — Premières corrections après essai (Claude, pour Eliott)
+
+- Fait : police à chasse fixe Geist Mono (trigrammes, codes) à la place de la monospace système ; `tzdata` en
+  dépendance (Windows n'a pas la base des fuseaux) ; planning avec les lignes « Réalisé » et « Staffé », le nom
+  de la mission dans les cases, des blocs fusionnés (réalisé = staffé → une case sur deux lignes ; demi-journées
+  successives identiques → une case) ; flèches fines dans les accès rapides ; bouton « Demander à Leia » ; Leia
+  agit sans demander de confirmation (route `/api/leia` seule).
+- Correction : `sqlite3.ProgrammingError` (connexion créée dans un thread, utilisée dans un autre) — FastAPI peut
+  ouvrir la connexion (dépendance) et l'utiliser (route) dans deux threads ; `check_same_thread=False` dans
+  `db.connect`, une connexion restant propre à une requête.
+- Décision : le planning a deux couches dans la même grille CSS — les blocs affichés (fusionnés, sans clic) et une
+  case transparente par demi-journée et par ligne pour sélectionner. La sélection reste par demi-journée, même sur
+  une case fusionnée — alternative écartée : rendre les blocs cliquables, qui empêchait d'ajuster le staffé seul.
+- Décision : lib Geist Mono 5.3.1 (OFL, @fontsource-variable, woff2 latin) ajoutée à vendor.toml — plus fine et
+  régulière que Consolas ; écartée : garder Inter partout (trigrammes moins alignés).
+- Question ouverte : le calendrier qui s'ouvre sur les champs date est dessiné par le navigateur, sa police ne se
+  règle pas en CSS ; le remplacer par un calendrier maison si on y tient (Eliott).
+
+
 ## 2026-12-07 — Premier prototype complet (Claude, pour Eliott)
 
 - Fait : connexion (trigramme + mot de passe), accueil (actualités, liens, état de la semaine, équipe, congés à

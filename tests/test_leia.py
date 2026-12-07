@@ -1,4 +1,4 @@
-"""Leia : lectures exécutées, écritures confirmées, mêmes droits que les clics. Azure est remplacé par un script."""
+"""Leia : outils exécutés sans confirmation, avec les mêmes droits que les clics. Azure est remplacé par un script."""
 
 import json
 
@@ -37,13 +37,13 @@ def test_lecture_puis_reponse(client, org, login, azure):
     )
     r = client.post("/api/leia", json={"messages": [{"role": "user", "content": "Mes missions ?"}]})
     data = r.json()
-    assert r.status_code == 200 and data["pending"] is None and data["messages"][-1]["content"] == "Tu es sur la TMA."
+    assert r.status_code == 200 and data["messages"][-1]["content"] == "Tu es sur la TMA."
     tool_result = json.loads(seen[1][-1]["content"])
     assert {m["name"] for m in tool_result} == {"TMA", "Interne"}
     assert seen[0][0]["role"] == "system" and "Chloé" in seen[0][0]["content"]
 
 
-def test_ecriture_confirmee(client, conn, org, login, azure):
+def test_ecriture_sans_confirmation(client, conn, org, login, azure):
     login(org["CON"])
     azure(
         {
@@ -54,25 +54,11 @@ def test_ecriture_confirmee(client, conn, org, login, azure):
         },  # fmt: skip
         {"role": "assistant", "content": "C'est fait."},
     )
-    r = client.post("/api/leia", json={"messages": [{"role": "user", "content": "Télétravail lundi et mardi"}]})
-    data = r.json()
-    assert "Modifier le planning" in data["pending"]["summary"]
-    assert conn.execute("SELECT COUNT(*) FROM halfday").fetchone()[0] == 0  # rien avant confirmation
-    data = client.post("/api/leia/confirmer", json={"messages": data["messages"]}).json()
+    data = client.post(
+        "/api/leia", json={"messages": [{"role": "user", "content": "Télétravail lundi et mardi"}]}
+    ).json()
     assert data["wrote"] and data["messages"][-1]["content"] == "C'est fait."
     assert conn.execute("SELECT COUNT(*) FROM halfday WHERE presence = 'remote'").fetchone()[0] == 4
-
-
-def test_ecriture_refusee_par_l_utilisateur(client, conn, org, login, azure):
-    login(org["LEA"])
-    seen = azure(
-        {"role": "assistant", "tool_calls": [call(1, "add_news", text="Hello")]},
-        {"role": "assistant", "content": "D'accord, je ne publie rien."},
-    )
-    data = client.post("/api/leia", json={"messages": [{"role": "user", "content": "Publie Hello"}]}).json()
-    data = client.post("/api/leia/refuser", json={"messages": data["messages"]}).json()
-    assert not data["wrote"] and "annulé" in seen[-1][-1]["content"]
-    assert conn.execute("SELECT COUNT(*) FROM news").fetchone()[0] == 0
 
 
 def test_memes_droits_que_le_clic(client, conn, org, login, azure):
@@ -82,8 +68,7 @@ def test_memes_droits_que_le_clic(client, conn, org, login, azure):
         {"role": "assistant", "content": "Je ne peux pas."},
     )
     data = client.post("/api/leia", json={"messages": [{"role": "user", "content": "Publie Hello"}]}).json()
-    client.post("/api/leia/confirmer", json={"messages": data["messages"]})
-    assert "Réservé aux leaders" in seen[-1][-1]["content"]
+    assert not data["wrote"] and "Réservé aux leaders" in seen[-1][-1]["content"]
     assert conn.execute("SELECT COUNT(*) FROM news").fetchone()[0] == 0
     # lecture du planning d'un consultant qu'il ne gère pas : refusée aussi
     azure(

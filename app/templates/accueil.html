@@ -22,13 +22,15 @@
   </section>
   <aside>
     <nav class="panel" aria-label="Accès rapides">
+      {% set links = [("/planning", "Planning", "Ma semaine"), ("/organigramme", "Organigramme", "Qui travaille avec qui")] %}
+      {% if user.is_leader %}{% set links = links + [("/missions", "Missions", "Budgets et affectations"), ("/documents", "Documents", "Factures")] %}{% endif %}
       <ul class="quick">
-        <li><a href="/planning"><span>Planning</span><span class="muted small">Ma semaine</span></a></li>
-        <li><a href="/organigramme"><span>Organigramme</span><span class="muted small">Qui travaille avec qui</span></a></li>
-        {% if user.is_leader %}
-        <li><a href="/missions"><span>Missions</span><span class="muted small">Budgets et affectations</span></a></li>
-        <li><a href="/documents"><span>Documents</span><span class="muted small">Factures</span></a></li>
-        {% endif %}
+        {% for href, label, hint in links %}
+        <li><a href="{{ href }}">
+          <span class="quick-text"><span class="quick-label">{{ label }}</span><span class="muted small">{{ hint }}</span></span>
+          <svg class="quick-arrow" width="56" height="20" viewBox="0 0 56 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1"><path d="M0 10h54M45 1l9 9-9 9"/></svg>
+        </a></li>
+        {% endfor %}
       </ul>
     </nav>
     {% if team_size %}

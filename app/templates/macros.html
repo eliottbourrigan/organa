@@ -21,16 +21,15 @@
 </button>
 {%- endmacro %}
 
-{# Jauge : SVG rendu par le serveur (aucune lib). max None : pas de limite, juste le nombre. #}
+{# Segments d'une jauge : un rectangle plat et arrondi par jour, coupé en deux pour les demi-journées. #}
+{% macro segs(limit, parts) -%}
+<span class="segs" aria-hidden="true">{% for left, right in segments(limit, *parts) %}<span class="seg"><span class="{{ left }}"></span><span class="{{ right }}"></span></span>{% endfor %}</span>
+{%- endmacro %}
+
 {% macro gauge(label, used, max, tone) -%}
 <div class="gauge-row tone-{{ tone }}">
   <span class="small muted">{{ label }}</span>
   <span class="small tabular">{{ used|days }}{% if max %} / {{ max|days }}{% endif %} j</span>
-  {% if max %}
-  <svg class="gauge" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="{{ label }} : {{ used|days }} sur {{ max|days }} jours">
-    <rect class="gauge-track" width="100" height="6"/>
-    <rect class="{{ 'gauge-full' if used >= max else 'gauge-fill' }}" width="{{ [100, (used / max * 100)|round(1)]|min }}" height="6"/>
-  </svg>
-  {% endif %}
+  {% if max or used %}<span class="visually-hidden">{{ label }} : {{ used|days }} jours{% if max %} sur {{ max|days }}{% endif %}</span>{{ segs(max, [(used, "is-used")]) }}{% endif %}
 </div>
 {%- endmacro %}

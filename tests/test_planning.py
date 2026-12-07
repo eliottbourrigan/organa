@@ -112,3 +112,35 @@ def test_facture_et_verrou(conn, org):
         planning.apply(conn, con, con["id"], "work", "2026-12-07:AM", "")
     with pytest.raises(people.Forbidden, match="déjà facturé"):
         invoices.create(conn, leader, org["staffed"], "2026-12")
+
+
+def test_fusion_des_cases():
+    from app.routes.planning import EMPTY, _blocks, _regions
+
+    m = {**EMPTY, "key": ("m", 1), "text": "TMA"}
+    unstaffed = {**EMPTY, "key": ("u", 1), "hatched": True}
+    days = [(m, m), (m, m), (m, unstaffed), (EMPTY, EMPTY), (EMPTY, EMPTY)]
+    blocks = _blocks(days, _regions(days))
+    # réalisé = staffé sur 2 demi-journées : un bloc sur les deux lignes ; puis non staffé : deux blocs ;
+    # les cases vides restent séparées
+    assert [(b["row"], b["col"], b["span"]) for b in blocks] == [
+        ("both", 1, 2), ("work", 3, 1), ("staffing", 3, 1),
+        ("work", 4, 1), ("staffing", 4, 1), ("work", 5, 1), ("staffing", 5, 1),
+    ]  # fmt: skip
+    assert blocks[0]["am_end"] is False and blocks[1]["am_end"] is True and blocks[-1]["last"]
+    assert [b["text"] for b in blocks if b["text"]] == ["TMA"]  # libellé une seule fois par zone
+
+
+def test_contour_d_un_seul_tenant():
+    """Réalisé toute la semaine sur une mission, staffé sauf le mercredi : un polygone qui passe au-dessus."""
+    from app.routes.planning import EMPTY, _outlines, _regions
+
+    m = {**EMPTY, "key": ("m", 1), "tone": 2}
+    hole = {**EMPTY, "key": ("u", 1), "tone": 2}
+    days = [(m, m)] * 4 + [(m, hole)] * 2 + [(m, m)] * 4
+    zone = _regions(days)
+    assert set(zone.values()) == {1} and (1, 4) not in zone
+    sides = {(o["row"], o["col"]): o["sides"] for o in _outlines(days, zone)}
+    assert sides[("work", 5)] == "ol-t ol-b"  # mercredi matin : le contour passe sous le réalisé
+    assert sides[("staffing", 4)] == "ol-b ol-r"  # mardi après-midi : il remonte
+    assert sides[("work", 1)] == "ol-t ol-l"

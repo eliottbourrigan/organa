@@ -18,21 +18,23 @@
     {% else %}<li class="small muted">Aucune mission affectée cette semaine.</li>{% endfor %}
   </ul>
 
+  {# Couche affichée (blocs fusionnés), puis une case transparente par demi-journée et par ligne pour sélectionner. #}
   <div class="week" role="group" aria-label="Semaine du {{ week_label }}">
-    <div class="week-corner"></div>
     {% for d in days %}
-    <div class="day-head{% if d.today %} is-today{% endif %}{% if d.holiday %} is-off{% endif %}"><span class="muted">{{ d.label }}</span> <span class="tabular">{{ d.date.day }}</span></div>
+    <div class="day-head r-head c-{{ loop.index0 * 2 + 1 }} w-2{% if d.today %} is-today{% endif %}{% if d.holiday %} is-off{% endif %}"><span class="muted">{{ d.label }}</span> <span class="tabular">{{ d.date.day }}</span></div>
     {% endfor %}
-    {% for row in grid %}
-    <div class="row-label">{{ row.label }}</div>
-    {% for cell in row.cells %}
-    <button type="button" class="cell cell-{{ cell.period|lower }}{% if cell.tone is not none %} has-value tone-{{ cell.tone }}{% endif %}{% if cell.hatched %} is-hatched{% endif %}"
-            data-row="{{ row.key }}" data-cell="{{ cell.id }}" data-index="{{ loop.index0 }}"
-            {% if cell.disabled %}disabled{% endif %} title="{{ cell.title }}" aria-label="{{ cell.aria }}{% if cell.title %} : {{ cell.title }}{% endif %}"
-            x-on:pointerdown="press" x-on:pointerenter="extend" x-on:keydown.enter.prevent="key" x-on:keydown.space.prevent="key">
-      {% if cell.icon %}{{ presence_icon(cell.icon) }}{% else %}{{ cell.text }}{% endif %}
-    </button>
+    {% for key, label in rows %}<div class="row-label r-{{ key }}">{{ label }}</div>{% endfor %}
+    {% for b in blocks %}
+    <div class="block r-{{ b.row }} c-{{ b.col }} w-{{ b.span }}{% if b.tone is not none %} has-value tone-{{ b.tone }}{% endif %}{% if b.hatched %} is-hatched{% endif %}{% if b.am_end %} is-am-end{% endif %}{% if b.last %} is-last{% endif %}{% if b.outlined %} is-outlined{% endif %}" aria-hidden="true">{% if b.text %}<p>{% if b.client %}<span class="block-client">{{ b.client }}</span>{% endif %}<span>{{ b.text }}</span></p>{% endif %}</div>
     {% endfor %}
+    {% for o in outlines %}<div class="outline r-{{ o.row }} c-{{ o.col }} tone-{{ o.tone }} {{ o.sides }}" aria-hidden="true"></div>{% endfor %}
+    {% for c in presence %}
+    <div class="block r-presence c-{{ c.col }} w-1{% if c.off %} is-hatched{% endif %}{% if c.am_end %} is-am-end{% endif %}{% if c.last %} is-last{% endif %}" aria-hidden="true">{% if c.icon %}{{ presence_icon(c.icon) }}{% endif %}</div>
+    {% endfor %}
+    {% for c in buttons %}
+    <button type="button" class="cell r-{{ c.row }} c-{{ c.col }}" data-row="{{ c.row }}" data-cell="{{ c.id }}" data-index="{{ c.index }}"
+            {% if c.disabled %}disabled{% endif %} aria-label="{{ c.aria }}"
+            x-on:pointerdown="press" x-on:pointerenter="extend" x-on:keydown.enter.prevent="key" x-on:keydown.space.prevent="key"></button>
     {% endfor %}
   </div>
 

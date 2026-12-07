@@ -18,13 +18,6 @@
         <p x-bind:class="m.cls" x-text="m.text"></p>
       </template>
       <p class="leia-msg is-busy" x-show="busy" x-cloak><span class="spinner" aria-hidden="true"></span> Leia réfléchit</p>
-      <div class="leia-confirm" x-show="pending" x-cloak>
-        <p x-text="pendingText"></p>
-        <div class="cluster">
-          <button class="btn btn-primary" type="button" x-on:click="confirm">Confirmer</button>
-          <button class="btn" type="button" x-on:click="refuse">Annuler</button>
-        </div>
-      </div>
     </div>
     <form class="leia-form" x-on:submit.prevent="send">
       <label class="visually-hidden" for="leia-input">Message pour Leia</label>

@@ -10,6 +10,19 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "DM Mono";
+  src: url("../fonts/dm-mono-300.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Mono";
+  src: url("../fonts/dm-mono-400.woff2") format("woff2");
+  font-weight: 400 700;  /* pas de gras : 400 sert aussi pour les poids supérieurs */
+  font-display: swap;
+}
+
 @layer tokens {
   :root {
     color-scheme: light;
@@ -34,7 +47,7 @@
     --tone-8-bg: #ecefd6; --tone-8-fg: #586118;
 
     --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     --step--2: 0.6875rem;  /* 11px */
     --step--1: 0.8125rem;  /* 13px */
     --step-0: 1rem;
@@ -114,7 +127,7 @@
   }
   .brand { display: flex; align-items: baseline; gap: var(--space-2); padding-inline: var(--space-4); text-decoration: none; }
   .brand-name { font-weight: 600; letter-spacing: -0.02em; font-size: var(--step-1); }
-  .brand-company { font: var(--step--2) var(--font-mono); color: var(--color-mute); }
+  .brand-company { font: 300 var(--step--2) var(--font-mono); color: var(--color-mute); }
   .tabs {
     grid-column: 1 / -1; grid-row: 2; display: flex; overflow-x: auto; border-top: 1px solid var(--color-line);
     scrollbar-width: none;
@@ -144,12 +157,15 @@
   .btn-quiet:hover { background: var(--color-wash); border-color: transparent; }
   .btn-icon { width: var(--tap); padding: 0; }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-leia { color: var(--color-accent); border-color: var(--color-accent-wash); background: var(--color-accent-wash); }
+  .btn-leia { min-height: 2.5rem; padding-inline: var(--space-3); color: var(--color-accent); border-color: var(--color-accent-wash); background: var(--color-accent-wash); }
   .btn-leia:hover { border-color: var(--color-accent); }
+  .btn-leia { white-space: nowrap; }
+  .wide-only { display: none; }
+  @media (min-width: 30rem) { .wide-only { display: inline; } }
 
   .avatar {
     display: inline-grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%;
-    font: 600 var(--step--2) / 1 var(--font-mono); letter-spacing: 0.02em;
+    font: 400 var(--step--2) / 1 var(--font-mono); letter-spacing: 0.04em;
     background: var(--tone-bg); color: var(--tone-fg);
   }
   .avatar-l { width: 3rem; height: 3rem; font-size: var(--step--1); }
@@ -166,18 +182,21 @@
 
   .tag {
     display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); min-height: 1.5rem;
-    font: 500 var(--step--2) var(--font-mono); background: var(--tone-bg); color: var(--tone-fg);
+    font: 400 var(--step--2) var(--font-mono); background: var(--tone-bg); color: var(--tone-fg);
   }
   .tag-me { background: var(--color-accent); color: var(--color-paper); }
-  .kind { font: 600 var(--step--2) var(--font-mono); color: var(--tone-fg); opacity: 0.7; }
+  .kind { font: 300 var(--step--2) var(--font-mono); color: var(--tone-fg); opacity: 0.7; }
 
   .list > li { display: flex; gap: var(--space-3); align-items: center; padding-block: var(--space-3); border-bottom: 1px solid var(--color-line); }
   .list > li:last-child { border-bottom: 0; }
 
-  .gauge { width: 100%; height: 6px; }
-  .gauge-track { fill: var(--color-wash); }
-  .gauge-fill { fill: var(--tone-fg); }
-  .gauge-full { fill: var(--color-danger); }
+  /* Jauge : un rectangle plat et arrondi par jour ; chaque moitié = une demi-journée */
+  .segs { display: flex; gap: 3px; width: 100%; }
+  .seg { flex: 1; display: flex; height: 5px; min-width: 2px; border-radius: 3px; overflow: hidden; background: var(--color-wash); }
+  .seg > span { flex: 1; }
+  .is-used { background: var(--tone-fg); }
+  .is-planned { background: color-mix(in srgb, var(--tone-fg) 35%, transparent); }
+  .is-over { background: var(--color-danger); }
 
   /* « Modifications enregistrées » : discret, en haut à droite */
   .saved {
@@ -207,7 +226,7 @@
   .muted { color: var(--color-mute); }
   .strong { font-weight: 600; }
   .small { font-size: var(--step--1); }
-  .mono { font-family: var(--font-mono); }
+  .mono { font-family: var(--font-mono); font-weight: 300; }
   .tabular { font-variant-numeric: tabular-nums; }
   .accent { color: var(--color-accent); }
   .grow { flex: 1; min-width: 0; }
